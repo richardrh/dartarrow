@@ -25,6 +25,23 @@ final class Field {
       type.equals(other.type, checkMetadata: checkMetadata) &&
       nullable == other.nullable &&
       (!checkMetadata || _metadataEquals(metadata, other.metadata));
+
+  /// The fields this field expands to: a struct field yields its children
+  /// named `parent.child`, nullable when either is; any other field itself.
+  List<Field> flatten() {
+    final t = type;
+    if (t is! StructType) return [this];
+    return [
+      for (final child in t.fields)
+        Field(
+          '$name.${child.name}',
+          child.type,
+          nullable: child.nullable || nullable,
+          metadata: child.metadata,
+        ),
+    ];
+  }
+
   @override
   bool operator ==(Object other) => other is Field && equals(other);
   @override
@@ -80,6 +97,46 @@ final class Schema {
   ];
   Schema withMetadata(Map<Object, Object>? metadata) =>
       Schema(fields, metadata: metadata);
+
+  /// A copy with [field] appended; schema metadata is kept.
+  Schema append(Field field) => insert(length, field);
+
+  /// A copy with [field] inserted at [i] (`0 <= i <= length`).
+  Schema insert(int i, Field field) {
+    if (i < 0 || i > length) {
+      throw ArrowInvalid('Invalid column index to add field.');
+    }
+    return Schema([...fields]..insert(i, field), metadata: metadata);
+  }
+
+  /// A copy without the field at [i] (`0 <= i < length`).
+  Schema remove(int i) {
+    if (i < 0 || i >= length) {
+      throw ArrowInvalid('Invalid column index to remove field.');
+    }
+    return Schema([...fields]..removeAt(i), metadata: metadata);
+  }
+
+  /// A copy with the field at [i] replaced by [field]. As in PyArrow,
+  /// `i == length` appends.
+  Schema set(int i, Field field) {
+    if (i < 0 || i > length) {
+      throw ArrowInvalid('Invalid column index to set field.');
+    }
+    final result = [...fields];
+    if (i == length) {
+      result.add(field);
+    } else {
+      result[i] = field;
+    }
+    return Schema(result, metadata: metadata);
+  }
+
+  /// A zero-row table of this schema with one empty chunk per column.
+  Table emptyTable() => Table._(this, [
+    for (final field in fields)
+      ChunkedArray([array(const <Object?>[], type: field.type)]),
+  ], 0);
   Schema removeMetadata() => withMetadata(null);
   bool equals(Schema other, {bool checkMetadata = false}) {
     if (length != other.length ||
