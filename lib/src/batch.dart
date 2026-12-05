@@ -112,6 +112,20 @@ final class RecordBatch {
   final List<Array> columns;
   final int numRows;
   int get numColumns => columns.length;
+
+  /// PyArrow's `to_string(...)`: the schema, then up to [previewCols]
+  /// column previews; [toString] previews 10 columns.
+  String toArrowString({bool showMetadata = false, int previewCols = 0}) =>
+      _formatTabular(
+        'RecordBatch',
+        schema,
+        (i) => columns[i].toArrowString(indent: 0, skipNewLines: true),
+        showMetadata: showMetadata,
+        previewCols: previewCols,
+      );
+
+  @override
+  String toString() => toArrowString(previewCols: 10);
   int get length => numRows;
   List<String> get columnNames => schema.names;
   Array column(Object indexOrName) => columns[_fieldIndex(schema, indexOrName)];
