@@ -194,10 +194,12 @@ sealed class DataType {
           ordered: boolean('ordered', false),
         );
       case 'extension':
-        return ExtensionType(
+        final text = optionalString('metadata');
+        final encoded = optionalString('metadataBase64');
+        return _extensionFromParts(
           string('name'),
           DataType.fromJson(object('storageType')),
-          metadata: optionalString('metadata'),
+          encoded != null ? base64Decode(encoded) : utf8.encode(text ?? ''),
         );
       default:
         return _extendedFromJson(kind, json, integer, string, object, boolean);
@@ -303,7 +305,10 @@ sealed class DataType {
       final self = this as ListType;
       return self.offsetWidth == other.offsetWidth &&
           self.view == other.view &&
-          self.field.equals(other.field, checkMetadata: checkMetadata);
+          self.valueField.equals(
+            other.valueField,
+            checkMetadata: checkMetadata,
+          );
     }
     if (this is MapType && other is MapType) {
       final self = this as MapType;
@@ -348,7 +353,10 @@ sealed class DataType {
     if (this is FixedSizeListType && other is FixedSizeListType) {
       final self = this as FixedSizeListType;
       return self.size == other.size &&
-          self.field.equals(other.field, checkMetadata: checkMetadata);
+          self.valueField.equals(
+            other.valueField,
+            checkMetadata: checkMetadata,
+          );
     }
     if (this is StructType && other is StructType) {
       final fields = (this as StructType).fields;
@@ -371,12 +379,13 @@ sealed class DataType {
     }
     if (this is ExtensionType && other is ExtensionType) {
       final self = this as ExtensionType;
-      return self.name == other.name &&
-          self.metadata == other.metadata &&
+      return self.runtimeType == other.runtimeType &&
+          self.extensionName == other.extensionName &&
           self.storageType.equals(
             other.storageType,
             checkMetadata: checkMetadata,
-          );
+          ) &&
+          self.extensionEquals(other);
     }
     return _deepEquals(toJson(), other.toJson());
   }
@@ -390,7 +399,7 @@ sealed class DataType {
       ListType,
       type.offsetWidth,
       type.view,
-      type.field,
+      type.valueField,
     ),
     MapType type => Object.hash(
       MapType,
@@ -413,7 +422,7 @@ sealed class DataType {
     FixedSizeListType type => Object.hash(
       FixedSizeListType,
       type.size,
-      type.field,
+      type.valueField,
     ),
     StructType type => Object.hash(StructType, Object.hashAll(type.fields)),
     DictionaryType type => Object.hash(
@@ -424,15 +433,110 @@ sealed class DataType {
     ),
     ExtensionType type => Object.hash(
       ExtensionType,
-      type.name,
+      type.extensionName,
       type.storageType,
-      type.metadata,
     ),
     _ => _deepHash(toJson()),
   };
 
+  /// The PyArrow `str(type)` spelling, such as `list<item: int64>`.
   @override
-  String toString() => toJson().toString();
+  String toString() => _typeToString(this);
+
+  /// Width in bits of a fixed-width type, as PyArrow's `bit_width`.
+  ///
+  /// Throws [ArrowInvalid] for variable-width and nested types.
+  int get bitWidth => switch (this) {
+    BooleanType() => 1,
+    DateType(:final unit) => unit == DateUnit.day ? 32 : 64,
+    TimeType(:final unit) =>
+      unit == TimeUnit.second || unit == TimeUnit.millisecond ? 32 : 64,
+    TimestampType() || DurationType() => 64,
+    IntervalType(:final unit) => switch (unit) {
+      IntervalUnit.yearMonth => 32,
+      IntervalUnit.dayTime => 64,
+      IntervalUnit.monthDayNano => 128,
+    },
+    FixedSizeBinaryType(:final byteWidth) => byteWidth * 8,
+    DictionaryType(:final indexType) => indexType.bitWidth,
+    ExtensionType(:final storageType) => storageType.bitWidth,
+    _ => throw ArrowInvalid('Non-fixed width type'),
+  };
+
+  /// Width in bytes of a fixed-width type, as PyArrow's `byte_width`.
+  ///
+  /// Throws [ArrowInvalid] for variable-width types and for `bool`.
+  int get byteWidth {
+    final bits = bitWidth;
+    if (bits < 8) throw ArrowInvalid('Less than one byte');
+    return bits ~/ 8;
+  }
+
+  /// Number of child fields, as PyArrow's `num_fields`.
+  int get numFields => _childFieldsOf(this).length;
+
+  /// Child field [i] (negative counts from the end), as PyArrow's
+  /// `DataType.field(i)`; a map's only child is its `entries` struct.
+  /// [StructType] also accepts a field name.
+  Field field(Object i) {
+    if (i is! int) {
+      throw ArrowTypeError('Expected an integer field index, got $i');
+    }
+    final fields = _childFieldsOf(this);
+    final index = i < 0 ? i + fields.length : i;
+    if (index < 0 || index >= fields.length) {
+      throw RangeError('index out of bounds');
+    }
+    return fields[index];
+  }
+
+  /// Number of buffers in this type's own layout, as PyArrow's
+  /// `num_buffers` (validity included; variadic view buffers excluded).
+  int get numBuffers => switch (this) {
+    NullType() => 1,
+    Utf8Type(:final offsetWidth) ||
+    BinaryType(:final offsetWidth) => offsetWidth == OffsetWidth.view ? 2 : 3,
+    ListType(:final view) => view ? 3 : 2,
+    FixedSizeListType() || StructType() || RunEndEncodedType() => 1,
+    UnionType(:final mode) => mode == UnionMode.dense ? 3 : 2,
+    ExtensionType(:final storageType) => storageType.numBuffers,
+    _ => 2,
+  };
+
+  /// Whether the layout has variadic data buffers (`string_view` and
+  /// `binary_view`), as PyArrow's `has_variadic_buffers`.
+  bool get hasVariadicBuffers => switch (this) {
+    Utf8Type(:final offsetWidth) ||
+    BinaryType(:final offsetWidth) => offsetWidth == OffsetWidth.view,
+    _ => false,
+  };
+}
+
+List<Field> _childFieldsOf(DataType type) => switch (type) {
+  ListType(:final valueField) => [valueField],
+  FixedSizeListType(:final valueField) => [valueField],
+  StructType(:final fields) => fields,
+  MapType() => [type.entriesField],
+  UnionType(:final fields) => fields,
+  RunEndEncodedType(:final runEndsField, :final valuesField) => [
+    runEndsField,
+    valuesField,
+  ],
+  _ => const [],
+};
+
+List<Field> _flattenField(Field field) {
+  final type = field.type;
+  if (type is! StructType) return [field];
+  return [
+    for (final child in type.fields)
+      Field(
+        '${field.name}.${child.name}',
+        child.type,
+        nullable: field.nullable || child.nullable,
+        metadata: child.metadata,
+      ),
+  ];
 }
 
 final class NullType extends DataType {
@@ -602,7 +706,7 @@ final class TimeType extends DataType {
 /// (large); [view] selects the `ListView`/`LargeListView` layouts.
 final class ListType extends DataType {
   ListType(
-    this.field, {
+    this.valueField, {
     this.offsetWidth = OffsetWidth.normal,
     this.view = false,
   }) {
@@ -614,9 +718,12 @@ final class ListType extends DataType {
       );
     }
   }
-  final Field field;
+  final Field valueField;
   final OffsetWidth offsetWidth;
   final bool view;
+
+  /// The element datatype, as PyArrow's `value_type`.
+  DataType get valueType => valueField.type;
   @override
   Map<String, Object?> toJson() => {
     'kind': switch ((offsetWidth == OffsetWidth.large, view)) {
@@ -625,20 +732,26 @@ final class ListType extends DataType {
       (false, true) => 'listView',
       (true, true) => 'largeListView',
     },
-    'field': field.toJson(),
+    'field': valueField.toJson(),
   };
 }
 
 final class FixedSizeListType extends DataType {
-  FixedSizeListType(this.field, this.size) {
+  FixedSizeListType(this.valueField, this.size) {
     if (size < 0) throw RangeError.value(size, 'size', 'must be non-negative');
   }
-  final Field field;
+  final Field valueField;
   final int size;
+
+  /// The element count of every list, as PyArrow's `list_size`.
+  int get listSize => size;
+
+  /// The element datatype, as PyArrow's `value_type`.
+  DataType get valueType => valueField.type;
   @override
   Map<String, Object?> toJson() => {
     'kind': 'fixedSizeList',
-    'field': field.toJson(),
+    'field': valueField.toJson(),
     'size': size,
   };
 }
@@ -646,6 +759,27 @@ final class FixedSizeListType extends DataType {
 final class StructType extends DataType {
   StructType(List<Field> fields) : fields = List.unmodifiable(fields);
   final List<Field> fields;
+
+  /// Field names in order, duplicates included, as PyArrow's `names`.
+  List<String> get names => List.unmodifiable(fields.map((f) => f.name));
+
+  /// Index of the field named [name], or -1 when missing or ambiguous.
+  int getFieldIndex(String name) => Schema(fields).getFieldIndex(name);
+
+  /// Indices of every field named [name].
+  List<int> getAllFieldIndices(String name) =>
+      Schema(fields).getAllFieldIndices(name);
+
+  /// Child field by index or by unique name; a missing or ambiguous name
+  /// throws [ArgumentError], as PyArrow's `KeyError`.
+  @override
+  Field field(Object i) {
+    if (i is! String) return super.field(i);
+    final index = getFieldIndex(i);
+    if (index < 0) throw ArgumentError.value(i, 'name', 'missing or ambiguous');
+    return fields[index];
+  }
+
   @override
   Map<String, Object?> toJson() => {
     'kind': 'struct',
@@ -675,22 +809,76 @@ final class DictionaryType extends DataType {
   };
 }
 
-final class ExtensionType extends DataType {
-  ExtensionType(this.name, this.storageType, {this.metadata}) {
-    if (name.isEmpty) {
-      throw ArgumentError.value(name, 'name', 'must not be empty');
+/// An Arrow extension type: [storageType] annotated with [extensionName]
+/// and serialized parameters, like PyArrow's `ExtensionType`.
+///
+/// Construct a generic instance directly, or subclass to define a
+/// parameterized type: pass the name and storage type to the super
+/// constructor and override [serialize] and [deserialize] (and optionally
+/// [extensionEquals], [scalarAsDart] and [toString]). Register an instance
+/// with [registerExtensionType] so IPC readers rebuild it; an unregistered
+/// extension field reads back as its storage type with the
+/// `ARROW:extension:*` keys left in the field metadata, as in PyArrow.
+class ExtensionType extends DataType {
+  ExtensionType(this.extensionName, this.storageType, {List<int>? metadata})
+    : _metadata = Uint8List.fromList(metadata ?? const [])
+          .asUnmodifiableView() {
+    if (extensionName.isEmpty) {
+      throw ArgumentError.value(extensionName, 'name', 'must not be empty');
     }
   }
-  final String name;
+  final String extensionName;
   final DataType storageType;
-  final String? metadata;
+  final Uint8List _metadata;
+
+  /// The parameters written as `ARROW:extension:metadata`, as PyArrow's
+  /// `__arrow_ext_serialize__`. Generic instances return their metadata.
+  Uint8List serialize() => _metadata;
+
+  /// Rebuilds a type of this kind from IPC metadata, as PyArrow's
+  /// `__arrow_ext_deserialize__`; called on the registered instance.
+  ExtensionType deserialize(DataType storageType, Uint8List serialized) =>
+      ExtensionType(extensionName, storageType, metadata: serialized);
+
+  /// Equality beyond class, name and storage type. Generic instances
+  /// compare their metadata; subclasses are equal by default, as with
+  /// PyArrow's `ExtensionType.__eq__`.
+  bool extensionEquals(ExtensionType other) =>
+      runtimeType != ExtensionType ||
+      _listEquals(serialize(), other.serialize());
+
+  /// The host value of a valid scalar of this type given its [storage]
+  /// scalar, as the `as_py` of PyArrow's extension scalar class.
+  Object? scalarAsDart(Scalar storage) => storage.asDart();
+
+  /// `extension<name>` for generic instances and
+  /// `extension<name<Subclass>>` for subclasses, as PyArrow prints Python
+  /// extension types.
   @override
-  Map<String, Object?> toJson() => {
-    'kind': 'extension',
-    'name': name,
-    'storageType': storageType.toJson(),
-    if (metadata != null) 'metadata': metadata,
-  };
+  String toString() => runtimeType == ExtensionType
+      ? 'extension<$extensionName>'
+      : 'extension<$extensionName<$runtimeType>>';
+
+  @override
+  Map<String, Object?> toJson() {
+    final bytes = serialize();
+    String? text;
+    try {
+      text = utf8.decode(bytes);
+    } on FormatException {
+      text = null;
+    }
+    return {
+      'kind': 'extension',
+      'name': extensionName,
+      'storageType': storageType.toJson(),
+      if (bytes.isNotEmpty)
+        if (text != null)
+          'metadata': text
+        else
+          'metadataBase64': base64Encode(bytes),
+    };
+  }
 }
 
 /// Arrow `Map`: a list of non-null `entries` structs of `<key, value>`.
@@ -734,6 +922,9 @@ final class MapType extends DataType {
 
   /// The item datatype, as PyArrow's `MapType.item_type`.
   DataType get itemType => valueField.type;
+
+  /// The item field, as PyArrow's `MapType.item_field`.
+  Field get itemField => valueField;
   @override
   Map<String, Object?> toJson() => {
     'kind': 'map',
@@ -767,6 +958,9 @@ final class UnionType extends DataType {
   final List<Field> fields;
   final UnionMode mode;
   final List<int> typeIds;
+
+  /// The child type codes, as PyArrow's `type_codes`.
+  List<int> get typeCodes => typeIds;
 
   /// Child index for [typeId], or -1 when undeclared.
   int childIndexForTypeId(int typeId) => typeIds.indexOf(typeId);
@@ -806,6 +1000,12 @@ final class RunEndEncodedType extends DataType {
   }
   final Field runEndsField;
   final Field valuesField;
+
+  /// The run-end datatype, as PyArrow's `run_end_type`.
+  DataType get runEndType => runEndsField.type;
+
+  /// The values datatype, as PyArrow's `value_type`.
+  DataType get valueType => valuesField.type;
   @override
   Map<String, Object?> toJson() => {
     'kind': 'runEndEncoded',

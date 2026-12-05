@@ -38,6 +38,27 @@ final class ChunkedArray {
   final List<Array> chunks;
   final DataType type;
   int get numChunks => chunks.length;
+
+  /// PyArrow's `to_string(...)` pretty print; [toString] uses the defaults.
+  String toArrowString({
+    int indent = 0,
+    int window = 5,
+    int containerWindow = 2,
+    bool skipNewLines = false,
+    int elementSizeLimit = 100,
+  }) => _formatChunkedArray(
+    this,
+    _PrettyOptions(
+      indent: indent,
+      window: window,
+      containerWindow: containerWindow,
+      skipNewLines: skipNewLines,
+      elementSizeLimit: elementSizeLimit,
+    ),
+  );
+
+  @override
+  String toString() => toArrowString();
   late final List<int> _chunkEnds;
   late final int _length;
   int get length => _length;

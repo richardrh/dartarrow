@@ -29,6 +29,15 @@ final class Field {
   bool operator ==(Object other) => other is Field && equals(other);
   @override
   int get hashCode => Object.hash(name, type, nullable);
+
+  /// PyArrow's `str(field)`, such as `pyarrow.Field<a: int64 not null>`.
+  @override
+  String toString() => 'pyarrow.Field<${_fieldString(this)}>';
+
+  /// The struct children of a struct field named `parent.child`, nullable
+  /// when this field is, as PyArrow's `Field.flatten`; other fields return
+  /// themselves.
+  List<Field> flatten() => _flattenField(this);
   Map<String, Object?> toJson() => {
     'name': name,
     'dtype': type.toJson(),
@@ -98,6 +107,24 @@ final class Schema {
   bool operator ==(Object other) => other is Schema && equals(other);
   @override
   int get hashCode => Object.hashAll(fields);
+
+  /// PyArrow's `str(schema)`; see [toArrowString].
+  @override
+  String toString() => toArrowString();
+
+  /// PyArrow's `Schema.to_string(...)`.
+  String toArrowString({
+    bool truncateMetadata = true,
+    bool showFieldMetadata = true,
+    bool showSchemaMetadata = true,
+    int elementSizeLimit = 100,
+  }) => _formatSchema(
+    this,
+    truncateMetadata: truncateMetadata,
+    showFieldMetadata: showFieldMetadata,
+    showSchemaMetadata: showSchemaMetadata,
+    elementSizeLimit: elementSizeLimit,
+  );
   Map<String, Object?> toJson() => {
     'fields': fields.map((f) => f.toJson()).toList(),
     if (metadata != null) 'metadata': metadata!.toJson(),

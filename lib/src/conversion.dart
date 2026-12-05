@@ -48,7 +48,7 @@ Array _castArray(Array source, DataType target, {bool safe = true}) {
       final end = source._offsetAt(source.offset + source.length);
       final child = _castArray(
         source.children.single.slice(start, end - start),
-        target.field.type,
+        target.valueField.type,
         safe: safe,
       );
       final width = _offsetSize(target);
@@ -78,7 +78,7 @@ Array _castArray(Array source, DataType target, {bool safe = true}) {
     if (from is FixedSizeListType &&
         target is FixedSizeListType &&
         from.size == target.size) {
-      final toField = target.field;
+      final toField = target.valueField;
       final child = _castArray(
         source.children.single,
         toField.type,
@@ -278,11 +278,11 @@ _Value? _castRaw(
       (source is ListType || source is FixedSizeListType) &&
       (target is ListType || target is FixedSizeListType)) {
     final from = source is ListType
-        ? source.field
-        : (source as FixedSizeListType).field;
+        ? source.valueField
+        : (source as FixedSizeListType).valueField;
     final to = target is ListType
-        ? target.field
-        : (target as FixedSizeListType).field;
+        ? target.valueField
+        : (target as FixedSizeListType).valueField;
     if (target is FixedSizeListType && raw.values.length != target.size) {
       throw ArgumentError('Fixed-size list length mismatch');
     }
@@ -689,8 +689,8 @@ _Value? _nativeRaw(
       throw ArgumentError('Expected list');
     }
     final field = type is ListType
-        ? type.field
-        : (type as FixedSizeListType).field;
+        ? type.valueField
+        : (type as FixedSizeListType).valueField;
     if (type is FixedSizeListType && value.length != type.size) {
       throw ArgumentError('Fixed-size list length mismatch');
     }

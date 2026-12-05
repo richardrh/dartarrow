@@ -370,6 +370,38 @@ final class Array {
   Array cast(DataType targetType, {bool safe = true}) =>
       _castArray(this, targetType, safe: safe);
 
+  /// The storage of an extension array, sharing its buffers, as PyArrow's
+  /// `ExtensionArray.storage`; other arrays throw [ArrowTypeError].
+  Array get storage => _extensionStorage(this);
+
+  /// An extension array of [type] over [storage], sharing its buffers, as
+  /// PyArrow's `ExtensionArray.from_storage`.
+  factory Array.fromExtensionStorage(ExtensionType type, Array storage) =>
+      _extensionFromStorage(type, storage);
+
+  /// PyArrow's `to_string(...)` pretty print; [toString] uses the defaults.
+  /// [containerWindow] is accepted but, as in PyArrow 26, has no effect.
+  String toArrowString({
+    int indent = 2,
+    int topLevelIndent = 0,
+    int window = 10,
+    int containerWindow = 2,
+    bool skipNewLines = false,
+    int elementSizeLimit = 100,
+  }) => _formatArray(
+    this,
+    _PrettyOptions(
+      indent: topLevelIndent,
+      indentSize: indent,
+      window: window,
+      skipNewLines: skipNewLines,
+      elementSizeLimit: elementSizeLimit,
+    ),
+  );
+
+  @override
+  String toString() => toArrowString();
+
   bool equals(Array other) {
     if (type != other.type || length != other.length) return false;
     final dictionaries = _hasDictionaryStorage(this)
@@ -733,8 +765,8 @@ Array _encode(DataType type, List<_Value?> input, Array? dictionary) {
   final children = <Array>[];
   if (type is ListType || type is FixedSizeListType) {
     final field = type is ListType
-        ? type.field
-        : (type as FixedSizeListType).field;
+        ? type.valueField
+        : (type as FixedSizeListType).valueField;
     final childValues = <_Value?>[];
     final offsets = type is ListType ? <int>[0] : null;
     for (var i = 0; i < n; i++) {
@@ -880,7 +912,7 @@ void _validateRawValue(DataType type, _Value value, {String path = 'value'}) {
       }
     case final ListType list:
       if (value is! _ListValue) mismatch();
-      _validateChildren(list.field, value.values, path);
+      _validateChildren(list.valueField, value.values, path);
     case final FixedSizeListType list:
       if (value is! _ListValue) mismatch();
       if (value.values.length != list.size) {
@@ -888,7 +920,7 @@ void _validateRawValue(DataType type, _Value value, {String path = 'value'}) {
           '$path has ${value.values.length} children; expected ${list.size}',
         );
       }
-      _validateChildren(list.field, value.values, path);
+      _validateChildren(list.valueField, value.values, path);
     case final StructType struct:
       if (value is! _StructValue) mismatch();
       if (value.fields.length != struct.fields.length) {
@@ -1400,8 +1432,8 @@ bool _rawEquals(
   if (left is _ListValue && right is _ListValue) {
     if (left.values.length != right.values.length) return false;
     final childType = type is ListType
-        ? type.field.type
-        : (type as FixedSizeListType).field.type;
+        ? type.valueField.type
+        : (type as FixedSizeListType).valueField.type;
     for (var i = 0; i < left.values.length; i++) {
       if (!_rawEquals(
         childType,

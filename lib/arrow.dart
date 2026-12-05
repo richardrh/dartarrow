@@ -55,6 +55,13 @@ export 'src/core.dart'
         StructType,
         DictionaryType,
         ExtensionType,
+        ExtensionScalar,
+        UuidType,
+        JsonType,
+        Bool8Type,
+        OpaqueType,
+        registerExtensionType,
+        unregisterExtensionType,
         MapType,
         UnionType,
         IntervalType,
@@ -104,4 +111,8 @@ export 'src/core.dart'
         runEndEncoded,
         struct,
         dictionary,
-        extension;
+        extension,
+        uuid,
+        jsonType,
+        bool8,
+        opaque;

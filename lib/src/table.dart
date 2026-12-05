@@ -101,6 +101,20 @@ final class Table {
   final int numRows;
   int get length => numRows;
   int get numColumns => columns.length;
+
+  /// PyArrow's `to_string(...)`: the schema, then up to [previewCols]
+  /// column previews; [toString] previews 10 columns.
+  String toArrowString({bool showMetadata = false, int previewCols = 0}) =>
+      _formatTabular(
+        'Table',
+        schema,
+        (i) => columns[i].toArrowString(skipNewLines: true),
+        showMetadata: showMetadata,
+        previewCols: previewCols,
+      );
+
+  @override
+  String toString() => toArrowString(previewCols: 10);
   List<String> get columnNames => schema.names;
   ChunkedArray column(Object indexOrName) =>
       columns[_fieldIndex(schema, indexOrName)];

@@ -32,7 +32,8 @@ int _intervalWidth(IntervalType t) => switch (t.unit) {
 
 /// The physical child fields of [t], in Arrow child order.
 List<Field> _childFields(DataType t) => switch (t) {
-  ListType(:final field) || FixedSizeListType(:final field) => [field],
+  ListType(valueField: final field) ||
+  FixedSizeListType(valueField: final field) => [field],
   StructType(:final fields) || UnionType(:final fields) => fields,
   MapType map => [map.entriesField],
   RunEndEncodedType(:final runEndsField, :final valuesField) => [
@@ -451,7 +452,7 @@ Array _encodeExtended(DataType type, List<_Value?> input) {
           _offsetsBytes(starts, width),
           _offsetsBytes(sizes, width),
         ],
-        [Array._fromRaw(type.field.type, childValues)],
+        [Array._fromRaw(type.valueField.type, childValues)],
       );
     case MapType():
       final entries = <_Value?>[];

@@ -53,7 +53,11 @@ void main() {
     expect(array([1, 1.5])[0].asDart(), 1.0);
   }, testOn: '!js');
   test('extension construction encodes native storage values losslessly', () {
-    final type = extension('binding.counter', int64(), metadata: 'v1');
+    final type = extension(
+      'binding.counter',
+      int64(),
+      metadata: 'v1'.codeUnits,
+    );
     final values = array([1, null, 3], type: type);
     expect(values.toDartList(), [1, null, 3]);
     expect(values.type, type);

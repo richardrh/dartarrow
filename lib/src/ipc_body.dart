@@ -365,14 +365,14 @@ Array _ipcReadArrayAt(_IpcBodyReader r, DataType type, _IpcField field) {
     case Utf8Type() || BinaryType():
       final offsets = r.offsets(n, _ipcOffsetWidth(storage));
       buffers = [validity, offsets, Buffer(r.buffer())];
-    case ListType(:final field, :final view):
+    case ListType(valueField: final field, :final view):
       final offsets = r.offsets(n, _ipcOffsetWidth(storage));
       buffers = [validity, offsets, if (view) Buffer(r.buffer())];
       children = readChildren([field]);
     case MapType():
       buffers = [validity, r.offsets(n, 4)];
       children = readChildren([storage.entriesField]);
-    case FixedSizeListType(:final field):
+    case FixedSizeListType(valueField: final field):
       buffers = [validity];
       children = readChildren([field]);
     case StructType(:final fields):

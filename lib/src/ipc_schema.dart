@@ -51,8 +51,8 @@ DictionaryType? _ipcDictionary(DataType type) {
 List<Field> _ipcChildFields(DataType input) {
   final type = _ipcStorage(input);
   return switch (type) {
-    ListType(:final field) => [field],
-    FixedSizeListType(:final field) => [field],
+    ListType(valueField: final field) => [field],
+    FixedSizeListType(valueField: final field) => [field],
     StructType(:final fields) => fields,
     MapType() => [type.entriesField],
     UnionType(:final fields) => fields,
@@ -121,26 +121,25 @@ _FbTableObject _ipcSchemaTable(_IpcSchema schema) {
 
 _FbTableObject _ipcFieldTable(_IpcField descriptor) {
   final field = descriptor.field;
-  final metadata = <MapEntry<List<int>, List<int>>>[
-    ...?field.metadata?.entries,
-  ];
-  if (field.metadata?[utf8.encode(_ipcExtensionName)] != null ||
-      field.metadata?[utf8.encode(_ipcExtensionMetadata)] != null) {
-    throw ArgumentError(
-      'Use ExtensionType instead of reserved extension metadata keys',
-    );
-  }
   var type = field.type;
+  final metadata = <MapEntry<List<int>, List<int>>>[
+    for (final entry
+        in field.metadata?.entries ?? const <MapEntry<Uint8List, Uint8List>>[])
+      // An extension type's own annotation replaces stale reserved keys.
+      if (type is! ExtensionType ||
+          !_ipcIsKey(entry.key, _ipcExtensionName) &&
+              !_ipcIsKey(entry.key, _ipcExtensionMetadata))
+        entry,
+  ];
   if (type is ExtensionType) {
     metadata
-      ..add(MapEntry(utf8.encode(_ipcExtensionName), utf8.encode(type.name)))
-      ..addAll([
-        if (type.metadata != null)
-          MapEntry(
-            utf8.encode(_ipcExtensionMetadata),
-            utf8.encode(type.metadata!),
-          ),
-      ]);
+      ..add(
+        MapEntry(
+          utf8.encode(_ipcExtensionName),
+          utf8.encode(type.extensionName),
+        ),
+      )
+      ..add(MapEntry(utf8.encode(_ipcExtensionMetadata), type.serialize()));
   }
   final dictionary = _ipcDictionary(type);
   type = _ipcStorage(type);
@@ -365,25 +364,29 @@ _IpcSchema _ipcReadSchema(_FbTableView table, IpcLimits limits) {
       type = dictionary;
     }
     final metadata = _ipcReadMetadata(table, 6);
-    Uint8List? take(String name) {
-      final at = metadata.indexWhere((e) => _ipcIsKey(e.key, name));
-      return at < 0 ? null : metadata.removeAt(at).value;
+    Uint8List? find(String name) {
+      for (final entry in metadata) {
+        if (_ipcIsKey(entry.key, name)) return entry.value;
+      }
+      return null;
     }
 
-    final extension = take(_ipcExtensionName);
-    final extensionMetadata = take(_ipcExtensionMetadata);
-    if (extension != null) {
-      type = ExtensionType(
-        utf8.decode(extension),
-        type,
-        metadata: extensionMetadata == null
-            ? null
-            : utf8.decode(extensionMetadata),
-      );
-    } else if (extensionMetadata != null) {
-      // Without a name the metadata is ordinary field metadata.
-      metadata.add(
-        MapEntry(utf8.encode(_ipcExtensionMetadata), extensionMetadata),
+    // A registered name rebuilds its type; otherwise, as in PyArrow, the
+    // field keeps its storage type and the annotation stays in metadata.
+    final extension = find(_ipcExtensionName);
+    final registered = extension == null
+        ? null
+        : _registeredExtension(
+            _lossyUtf8(extension),
+            type,
+            find(_ipcExtensionMetadata) ?? Uint8List(0),
+          );
+    if (registered != null) {
+      type = registered;
+      metadata.removeWhere(
+        (e) =>
+            _ipcIsKey(e.key, _ipcExtensionName) ||
+            _ipcIsKey(e.key, _ipcExtensionMetadata),
       );
     }
     return _IpcField(
