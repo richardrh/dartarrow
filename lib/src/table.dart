@@ -155,13 +155,17 @@ final class Table {
   Table appendColumn(Object field, Object column) =>
       addColumn(numColumns, field, column);
 
-  /// A copy with the column at [i] (`0 <= i < numColumns`) replaced.
+  /// A copy with the column at [i] replaced; as in PyArrow,
+  /// `i == numColumns` appends.
   Table setColumn(int i, Object field, Object column) {
     final value = _tableColumn(column);
     _checkAddedLength(value.length, numRows, 'table');
     final resolved = _columnField(field, value.type, batch: false);
-    _checkSetIndex(i, numColumns);
-    return Table._(schema.set(i, resolved), [...columns]..[i] = value, numRows);
+    return Table._(
+      schema.set(i, resolved),
+      _withColumn(columns, i, value),
+      numRows,
+    );
   }
 
   /// A copy without the column at [i] (`0 <= i < numColumns`).

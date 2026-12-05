@@ -38,11 +38,10 @@ void _checkAddedLength(int length, int rows, String kind) {
   }
 }
 
-void _checkSetIndex(int i, int columns) {
-  if (i < 0 || i >= columns) {
-    throw ArrowInvalid('Invalid column index to set field.');
-  }
-}
+/// [list] with [value] at [i]; `i == list.length` appends, as Arrow C++
+/// SetColumn (the schema check rejects other out-of-range indices).
+List<T> _withColumn<T>(List<T> list, int i, T value) =>
+    i == list.length ? [...list, value] : ([...list]..[i] = value);
 
 /// Sorted positions named by [columns] (a name or names); a missing or
 /// ambiguous name is a KeyError. Repeated names drop their column once.

@@ -146,15 +146,15 @@ final class RecordBatch {
   RecordBatch appendColumn(Object field, Object column) =>
       addColumn(numColumns, field, column);
 
-  /// A copy with the column at [i] (`0 <= i < numColumns`) replaced.
+  /// A copy with the column at [i] replaced; as in PyArrow,
+  /// `i == numColumns` appends.
   RecordBatch setColumn(int i, Object field, Object column) {
     final value = _batchColumn(column);
     _checkAddedLength(value.length, numRows, 'record batch');
     final resolved = _columnField(field, value.type, batch: true);
-    _checkSetIndex(i, numColumns);
     return RecordBatch._(
       schema.set(i, resolved),
-      [...columns]..[i] = value,
+      _withColumn(columns, i, value),
       numRows,
     );
   }

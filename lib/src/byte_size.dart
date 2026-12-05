@@ -160,17 +160,14 @@ int _coveringBytes(int offset, int length) =>
     ((offset + length + 7) >> 3) - (offset >> 3);
 
 /// Sum of the sizes of every distinct buffer of [arrays], their children
-/// and dictionaries, ignoring offsets (`util::TotalBufferSize`). Buffers are
-/// distinct by start address, as in Arrow C++.
+/// and dictionaries, ignoring offsets (`util::TotalBufferSize`). A buffer
+/// shared by several arrays (slices, chunks) is counted once.
 int _totalBufferSize(Iterable<Array> arrays) {
-  final seen = HashMap<ByteBuffer, Set<int>>.identity();
+  final seen = HashSet<Uint8List>.identity();
   int visit(Array array) {
     var sum = 0;
     for (final bytes in array._physicalBuffers) {
-      if (bytes == null) continue;
-      if ((seen[bytes.buffer] ??= <int>{}).add(bytes.offsetInBytes)) {
-        sum += bytes.length;
-      }
+      if (bytes != null && seen.add(bytes)) sum += bytes.length;
     }
     for (final child in array.children) {
       sum += visit(child);
