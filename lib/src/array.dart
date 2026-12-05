@@ -569,6 +569,13 @@ final class Array {
       }
     }
   }
+
+  /// Bytes of the buffer ranges this array references, honouring its
+  /// offset; a dictionary is counted whole. Shared ranges count repeatedly.
+  int get nbytes => _referencedBufferSize(this);
+
+  /// Total size of every distinct buffer, ignoring offsets.
+  int getTotalBufferSize() => _totalBufferSize([this]);
 }
 
 final class _ArrayValues extends ListBase<_Value?> {

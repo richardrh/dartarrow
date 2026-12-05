@@ -160,6 +160,12 @@ final class ChunkedArray {
     }
     return true;
   }
+
+  /// Sum of each chunk's [Array.nbytes].
+  int get nbytes => chunks.fold(0, (sum, c) => sum + _referencedBufferSize(c));
+
+  /// Total size of every distinct buffer across chunks, ignoring offsets.
+  int getTotalBufferSize() => _totalBufferSize(chunks);
 }
 
 ChunkedArray chunkedArray(Iterable<Object?> chunks, {DataType? type}) =>

@@ -22,10 +22,13 @@ final class Table {
     _checkTabularOptions(names, schema, metadata);
     final values = arrays.toList();
     if (schema != null && values.length != schema.length) {
-      throw ArgumentError('Schema and column counts differ');
+      throw ArgumentError('Schema and number of arrays unequal');
     }
-    if (schema == null && (names == null || names.length != values.length)) {
-      throw ArgumentError('Names or schema required for each column');
+    if (schema == null && names == null) {
+      throw ArgumentError('Must pass names or schema');
+    }
+    if (schema == null && names!.length != values.length) {
+      throw ArgumentError('Length of names does not match length of arrays');
     }
     final columns = <ChunkedArray>[];
     for (var i = 0; i < values.length; i++) {
@@ -79,15 +82,15 @@ final class Table {
   factory Table.fromBatches(Iterable<RecordBatch> batches, {Schema? schema}) {
     final values = batches.toList();
     if (schema == null && values.isEmpty) {
-      throw ArgumentError('Empty batches require a schema');
+      throw ArgumentError('Must pass schema, or at least one RecordBatch');
     }
     schema ??= values.first.schema;
     var rows = 0;
-    for (final batch in values) {
-      if (!schema.equals(batch.schema)) {
-        throw ArgumentError('Batch schemas must match');
+    for (var i = 0; i < values.length; i++) {
+      if (!schema.equals(values[i].schema)) {
+        throw ArrowInvalid('Schema at index $i was different');
       }
-      rows = _checkedLengthAdd(rows, batch.numRows);
+      rows = _checkedLengthAdd(rows, values[i].numRows);
     }
     return Table._(schema, [
       for (var i = 0; i < schema.length; i++)
@@ -95,6 +98,22 @@ final class Table {
           for (final batch in values) batch.columns[i],
         ], type: schema.fields[i].type),
     ], rows);
+  }
+
+  /// One column per struct field, as PyArrow's `Table.from_struct_array`:
+  /// an [Array] gives one chunk, a [ChunkedArray] one chunk per chunk (an
+  /// empty one gives a single empty chunk).
+  factory Table.fromStructArray(Object structArray) {
+    if (structArray is Array) {
+      return Table.fromBatches([RecordBatch.fromStructArray(structArray)]);
+    }
+    if (structArray is! ChunkedArray) {
+      throw ArrowTypeError('Expected a struct Array or ChunkedArray');
+    }
+    final chunks = structArray.chunks.isEmpty
+        ? [structArray.combineChunks()]
+        : structArray.chunks;
+    return Table.fromBatches(chunks.map(RecordBatch.fromStructArray));
   }
   final Schema schema;
   final List<ChunkedArray> columns;
@@ -105,6 +124,115 @@ final class Table {
   ChunkedArray column(Object indexOrName) =>
       columns[_fieldIndex(schema, indexOrName)];
   ChunkedArray operator [](Object indexOrName) => column(indexOrName);
+
+  /// The schema field at [indexOrName] (negative indices count from the end).
+  Field field(Object indexOrName) => schema.field(indexOrName);
+
+  /// `(numRows, numColumns)`.
+  (int, int) get shape => (numRows, numColumns);
+
+  /// Sum of [Array.nbytes] over every chunk of every column.
+  int get nbytes => columns.fold(0, (sum, c) => sum + c.nbytes);
+
+  /// Total size of every distinct buffer of the table, ignoring offsets.
+  int getTotalBufferSize() =>
+      _totalBufferSize([for (final column in columns) ...column.chunks]);
+
+  /// A copy with [column] (ChunkedArray, Array, or chunks) inserted at [i];
+  /// [field] is a name or a [Field] whose type must equal the column's.
+  Table addColumn(int i, Object field, Object column) {
+    final value = _tableColumn(column);
+    _checkAddedLength(value.length, numRows, 'table');
+    final resolved = _columnField(field, value.type, batch: false);
+    return Table._(
+      schema.insert(i, resolved),
+      [...columns]..insert(i, value),
+      numRows,
+    );
+  }
+
+  /// [addColumn] at the end.
+  Table appendColumn(Object field, Object column) =>
+      addColumn(numColumns, field, column);
+
+  /// A copy with the column at [i] (`0 <= i < numColumns`) replaced.
+  Table setColumn(int i, Object field, Object column) {
+    final value = _tableColumn(column);
+    _checkAddedLength(value.length, numRows, 'table');
+    final resolved = _columnField(field, value.type, batch: false);
+    _checkSetIndex(i, numColumns);
+    return Table._(schema.set(i, resolved), [...columns]..[i] = value, numRows);
+  }
+
+  /// A copy without the column at [i] (`0 <= i < numColumns`).
+  Table removeColumn(int i) =>
+      Table._(schema.remove(i), [...columns]..removeAt(i), numRows);
+
+  /// A copy without the named column(s); [columns] is a name or names, each
+  /// of which must identify exactly one column.
+  Table dropColumns(Object columns) {
+    final drop = _dropIndices(schema, columns);
+    return Table._(
+      Schema([
+        for (var i = 0; i < numColumns; i++)
+          if (!drop.contains(i)) schema.fields[i],
+      ], metadata: schema.metadata),
+      [
+        for (var i = 0; i < numColumns; i++)
+          if (!drop.contains(i)) this.columns[i],
+      ],
+      numRows,
+    );
+  }
+
+  /// Same as [dropColumns].
+  Table drop(Object columns) => dropColumns(columns);
+
+  /// Replaces each struct column by one column per child, named
+  /// `parent.child` (see [Field.flatten]); parent nulls mask the children.
+  /// Only one level is flattened.
+  Table flatten() {
+    final fields = <Field>[];
+    final result = <ChunkedArray>[];
+    for (var i = 0; i < numColumns; i++) {
+      final field = schema.fields[i];
+      if (field.type is! StructType) {
+        fields.add(field);
+        result.add(columns[i]);
+        continue;
+      }
+      final flat = field.flatten();
+      final split = [
+        for (final chunk in columns[i].chunks)
+          RecordBatch.fromStructArray(chunk).columns,
+      ];
+      for (var k = 0; k < flat.length; k++) {
+        fields.add(flat[k]);
+        result.add(
+          ChunkedArray([
+            for (final parts in split) parts[k],
+          ], type: flat[k].type),
+        );
+      }
+    }
+    return Table._(Schema(fields, metadata: schema.metadata), result, numRows);
+  }
+
+  /// The rows as a struct ChunkedArray with one chunk per [toBatches] batch.
+  ChunkedArray toStructArray({int? maxChunkSize}) => ChunkedArray([
+    for (final batch in toBatches(maxChunkSize: maxChunkSize))
+      batch.toStructArray(),
+  ], type: StructType(schema.fields));
+
+  /// A copy where every chunk of each dictionary column shares one
+  /// dictionary (first-occurrence order) with transposed indices.
+  Table unifyDictionaries() => Table._(schema, [
+    for (final column in columns)
+      if (column.type is DictionaryType && column.numChunks > 1)
+        _unifiedDictionaryColumn(column)
+      else
+        column,
+  ], numRows);
   Table select(Iterable<Object> columns) {
     final indices = columns.map((c) => _fieldIndex(schema, c)).toList();
     return Table._(
@@ -119,17 +247,12 @@ final class Table {
     columns.map((c) => c.slice(offset, length)).toList(),
     _tabularSliceLength(numRows, offset, length),
   );
-  Table renameColumns(List<String> names) {
-    if (names.length != numColumns) throw ArgumentError('Incorrect name count');
-    return Table._(
-      Schema([
-        for (var i = 0; i < numColumns; i++)
-          schema.fields[i].withName(names[i]),
-      ]),
-      columns,
-      numRows,
-    );
-  }
+
+  /// Renames every column from a `List<String>`, or the columns named by the
+  /// keys of a `Map<String, String>` (all duplicates of a key are renamed).
+  /// Schema metadata is dropped, as in PyArrow.
+  Table renameColumns(Object names) =>
+      Table._(_renamedSchema(schema, names, 'table'), columns, numRows);
 
   Table replaceSchemaMetadata(Map<Object, Object>? metadata) =>
       Table._(schema.withMetadata(metadata), columns, numRows);
@@ -137,14 +260,7 @@ final class Table {
     for (final column in columns) ChunkedArray([column.combineChunks()]),
   ], numRows);
   Table cast(Schema targetSchema, {bool safe = true}) {
-    if (targetSchema.length != numColumns) {
-      throw ArgumentError('Target schema names must match');
-    }
-    for (var i = 0; i < numColumns; i++) {
-      if (targetSchema.fields[i].name != schema.fields[i].name) {
-        throw ArgumentError('Target schema names must match');
-      }
-    }
+    _checkCastNames(schema, targetSchema, 'table');
     return Table._(targetSchema, [
       for (var i = 0; i < numColumns; i++)
         columns[i].cast(targetSchema.fields[i].type, safe: safe),
@@ -243,4 +359,17 @@ Table table(
     );
   }
   throw ArgumentError.value(data, 'data', 'Expected mapping or arrays');
+}
+
+ChunkedArray _unifiedDictionaryColumn(ChunkedArray column) {
+  // Concatenation unifies the dictionaries; slicing back restores the
+  // original chunk boundaries over the shared dictionary.
+  final combined = concatArrays(column.chunks);
+  final chunks = <Array>[];
+  var start = 0;
+  for (final chunk in column.chunks) {
+    chunks.add(combined.slice(start, chunk.length));
+    start += chunk.length;
+  }
+  return ChunkedArray(chunks, type: column.type);
 }
