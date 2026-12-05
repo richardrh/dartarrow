@@ -1177,16 +1177,7 @@ Map<String, Object?> describe(pa.DataType type) {
 Object? normalized(Object? value) {
   if (value == null || value is bool || value is String) return value;
   if (value is int || value is BigInt) return {'integer': '$value'};
-  if (value is double) {
-    if (value.isNaN) return {'float64': 'nan'};
-    final data = ByteData(8)..setFloat64(0, value, Endian.big);
-    return {
-      'float64': [
-        for (var i = 0; i < 8; i++)
-          data.getUint8(i).toRadixString(16).padLeft(2, '0'),
-      ].join(),
-    };
-  }
+  if (value is double) return normalizedFloat(value);
   if (value is Uint8List) return {'bytes': value.toList()};
   if (value is pa.DecimalValue) {
     return {
@@ -1206,6 +1197,18 @@ Object? normalized(Object? value) {
     return {for (final e in value.entries) e.key: normalized(e.value)};
   }
   throw StateError('Unnormalized native value ${value.runtimeType}');
+}
+
+/// Float bits; typed because dart2js reports integral doubles as `int`.
+Map<String, Object?> normalizedFloat(double value) {
+  if (value.isNaN) return {'float64': 'nan'};
+  final data = ByteData(8)..setFloat64(0, value, Endian.big);
+  return {
+    'float64': [
+      for (var i = 0; i < 8; i++)
+        data.getUint8(i).toRadixString(16).padLeft(2, '0'),
+    ].join(),
+  };
 }
 
 BigInt perSecond(pa.TimeUnit unit) => BigInt.from(switch (unit) {
@@ -1249,6 +1252,9 @@ Object? logical(Object? value, pa.DataType type) {
     };
   }
   if (type is pa.DecimalType) return normalized(value);
+  if (type is pa.FloatingType && value is num) {
+    return normalizedFloat(value.toDouble());
+  }
   return pyValue(value, type);
 }
 
@@ -1296,6 +1302,8 @@ Object? pyValue(Object? value, pa.DataType type) {
         for (final (k, v) in (value as List).cast<(Object?, Object?)>())
           [pyValue(k, keyField.type), pyValue(v, valueField.type)],
       ];
+    case pa.FloatingType():
+      return normalizedFloat((value as num).toDouble());
     case pa.DecimalType():
       return {'decimal': pyDecimal(value as pa.DecimalValue)};
     case pa.TimestampType(:final timeZone):
