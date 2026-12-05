@@ -42,7 +42,7 @@ void _checkCast(DataType from, DataType to) {
   if (from is MapType &&
       to is ListType &&
       !to.view &&
-      to.field.type is! StructType) {
+      to.valueType is! StructType) {
     throw ArrowTypeError('Cannot cast $from to $to');
   }
   if (from is MapType && to is FixedSizeListType) {
@@ -164,12 +164,12 @@ bool _castSupported(DataType from, DataType to) {
     TimestampType() =>
       integer(64) || string || from is DateType || from is TimestampType,
     DurationType() => integer(64) || from is DurationType,
-    ListType(view: false, :final field) =>
+    ListType(view: false, :final valueType) =>
       from is ListType ||
           from is FixedSizeListType ||
           from is MapType &&
-              field.type is StructType &&
-              _castSupported(_mapEntries(from), field.type),
+              valueType is StructType &&
+              _castSupported(_mapEntries(from), valueType),
     ListType(view: true, :final offsetWidth) =>
       from is ListType && from.view && from.offsetWidth == offsetWidth,
     FixedSizeListType() => from is ListType || from is FixedSizeListType,
@@ -244,7 +244,7 @@ Array _castArray(Array source, DataType target, {bool safe = true}) {
       final end = source._offsetAt(source.offset + source.length);
       final child = _castArray(
         source.children.single.slice(start, end - start),
-        target.field.type,
+        target.valueField.type,
         safe: safe,
       );
       final width = _offsetSize(target);
@@ -274,7 +274,7 @@ Array _castArray(Array source, DataType target, {bool safe = true}) {
     if (from is FixedSizeListType &&
         target is FixedSizeListType &&
         from.size == target.size) {
-      final toField = target.field;
+      final toField = target.valueField;
       final child = _castArray(
         source.children.single,
         toField.type,
@@ -493,11 +493,11 @@ _Value? _castRaw(
       (source is ListType || source is FixedSizeListType) &&
       (target is ListType || target is FixedSizeListType)) {
     final from = source is ListType
-        ? source.field
-        : (source as FixedSizeListType).field;
+        ? source.valueField
+        : (source as FixedSizeListType).valueField;
     final to = target is ListType
-        ? target.field
-        : (target as FixedSizeListType).field;
+        ? target.valueField
+        : (target as FixedSizeListType).valueField;
     if (target is FixedSizeListType && raw.values.length != target.size) {
       throw ArgumentError('Fixed-size list length mismatch');
     }
@@ -968,8 +968,8 @@ _Value? _nativeRaw(
       throw ArgumentError('Expected list');
     }
     final field = type is ListType
-        ? type.field
-        : (type as FixedSizeListType).field;
+        ? type.valueField
+        : (type as FixedSizeListType).valueField;
     if (type is FixedSizeListType && value.length != type.size) {
       throw ArgumentError('Fixed-size list length mismatch');
     }

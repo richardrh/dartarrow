@@ -350,7 +350,7 @@ final class _ExpansionBudget {
   (int, int) _nullCost(DataType type) {
     switch (type) {
       case final FixedSizeListType list:
-        final (s, b) = _nullCost(list.field.type);
+        final (s, b) = _nullCost(list.valueField.type);
         return _max(
           (1, 0),
           (_times(list.size, s, maxSlots), _times(list.size, b, maxBytes)),
@@ -390,13 +390,13 @@ final class _ExpansionBudget {
       case final ListType list:
         var cost = (0, 0);
         for (final child in (value as _ListValue).values) {
-          cost = _sum(cost, _valueCost(list.field.type, child));
+          cost = _sum(cost, _valueCost(list.valueField.type, child));
         }
         return cost;
       case final FixedSizeListType list:
         var cost = (0, 0);
         for (final child in (value as _ListValue).values) {
-          cost = _sum(cost, _valueCost(list.field.type, child));
+          cost = _sum(cost, _valueCost(list.valueField.type, child));
         }
         return cost;
       case final StructType struct:
@@ -460,15 +460,17 @@ Object _valueToJson(DataType type, _Value value) {
     case final ListType list:
       return (value as _ListValue).values
           .map(
-            (child) =>
-                child == null ? null : _valueToJson(list.field.type, child),
+            (child) => child == null
+                ? null
+                : _valueToJson(list.valueField.type, child),
           )
           .toList();
     case final FixedSizeListType list:
       return (value as _ListValue).values
           .map(
-            (child) =>
-                child == null ? null : _valueToJson(list.field.type, child),
+            (child) => child == null
+                ? null
+                : _valueToJson(list.valueField.type, child),
           )
           .toList();
     case final StructType struct:
@@ -584,8 +586,9 @@ _Value _valueFromJson(DataType type, Object? json) {
       return _ListValue(
         json
             .map(
-              (child) =>
-                  child == null ? null : _valueFromJson(list.field.type, child),
+              (child) => child == null
+                  ? null
+                  : _valueFromJson(list.valueField.type, child),
             )
             .toList(),
       );
@@ -596,8 +599,9 @@ _Value _valueFromJson(DataType type, Object? json) {
       return _ListValue(
         json
             .map(
-              (child) =>
-                  child == null ? null : _valueFromJson(list.field.type, child),
+              (child) => child == null
+                  ? null
+                  : _valueFromJson(list.valueField.type, child),
             )
             .toList(),
       );

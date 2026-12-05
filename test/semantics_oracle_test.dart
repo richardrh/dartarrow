@@ -353,9 +353,10 @@ Object? _normalize(Object? value, pa.DataType type) {
         for (final (key, item) in value as List<(Object?, Object?)>)
           [_normalize(key, keyField.type), _normalize(item, valueField.type)],
       ];
-    case pa.ListType(:final field) || pa.FixedSizeListType(:final field):
+    case pa.ListType(:final valueType) ||
+        pa.FixedSizeListType(:final valueType):
       return [
-        for (final item in value as List<Object?>) _normalize(item, field.type),
+        for (final item in value as List<Object?>) _normalize(item, valueType),
       ];
     case pa.StructType(:final fields):
       final map = value as Map<String, Object?>;
