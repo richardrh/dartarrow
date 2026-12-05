@@ -116,7 +116,6 @@ Object? norm(Object? r) => switch (r) {
   _ => jv(r),
 };
 
-
 // ------------------------------------------------------------ inputs
 
 pa.Table tbl() => pa

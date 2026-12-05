@@ -27041,7 +27041,7 @@
   },
   {
    "expected": {
-    "error": "ArrowInvalid"
+    "error": "ArgumentError"
    },
    "id": "filter/bad_behavior"
   },
@@ -27351,13 +27351,13 @@
   },
   {
    "expected": {
-    "error": "ArrowInvalid"
+    "error": "ArgumentError"
    },
    "id": "sort/bad_order"
   },
   {
    "expected": {
-    "error": "ArrowInvalid"
+    "error": "ArgumentError"
    },
    "id": "sort/bad_placement"
   },
@@ -28492,7 +28492,7 @@
   },
   {
    "expected": {
-    "error": "ArrowInvalid"
+    "error": "ArgumentError"
    },
    "id": "dictionary_encode/bad"
   },
@@ -29672,7 +29672,7 @@
   },
   {
    "expected": {
-    "error": "ArrowInvalid"
+    "error": "ArgumentError"
    },
    "id": "index/end_before_start"
   },
@@ -36383,7 +36383,7 @@
   },
   {
    "expected": {
-    "error": "ArrowInvalid"
+    "error": "ArgumentError"
    },
    "id": "from_list/mask_with_null"
   },
@@ -37947,13 +37947,13 @@
   },
   {
    "expected": {
-    "error": "ArrowInvalid"
+    "error": "ArgumentError"
    },
    "id": "from_fixed_list/both"
   },
   {
    "expected": {
-    "error": "ArrowInvalid"
+    "error": "ArgumentError"
    },
    "id": "from_fixed_list/neither"
   },
@@ -38406,13 +38406,13 @@
   },
   {
    "expected": {
-    "error": "ArrowInvalid"
+    "error": "ArgumentError"
    },
    "id": "from_struct/both"
   },
   {
    "expected": {
-    "error": "ArrowInvalid"
+    "error": "ArgumentError"
    },
    "id": "from_struct/neither"
   },
@@ -38529,7 +38529,7 @@
   },
   {
    "expected": {
-    "error": "ArrowInvalid"
+    "error": "ArgumentError"
    },
    "id": "from_struct/mask_null"
   },
@@ -39162,7 +39162,7 @@
   },
   {
    "expected": {
-    "error": "ArrowInvalid"
+    "error": "ArgumentError"
    },
    "id": "from_dictionary/float_indices"
   },
