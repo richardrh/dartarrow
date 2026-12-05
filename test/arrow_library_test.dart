@@ -279,11 +279,9 @@ void main() {
     });
 
     test('preserves explicit row counts for batches without columns', () {
-      final batch = pa.RecordBatch.fromDartList([
-        {},
-        {},
-        {},
-      ], schema: pa.Schema([]));
+      final batch = pa.RecordBatch.fromStructArray(
+        pa.array([{}, {}, {}], type: pa.struct([])),
+      );
       const codec = OwnedBatchJsonCodec();
       final decoded = codec.decode(codec.encode(batch));
       expect(decoded.numRows, 3);

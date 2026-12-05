@@ -13,7 +13,7 @@ final class Codec {
   factory Codec(String compression, {int? compressionLevel}) {
     final name = _codecName(compression);
     if (!_availableCodecs.contains(name)) {
-      throw UnsupportedError("Support for codec '$name' not built");
+      throw ArrowNotImplementedError("Support for codec '$name' not built");
     }
     if (name == 'snappy' && compressionLevel != null) {
       throw ArrowInvalid(
@@ -159,7 +159,7 @@ String _codecName(String compression) {
 (int, int, int) _levels(String compression) {
   final name = _codecName(compression);
   if (!_availableCodecs.contains(name)) {
-    throw UnsupportedError("Support for codec '$name' not built");
+    throw ArrowNotImplementedError("Support for codec '$name' not built");
   }
   return _codecLevels[name] ??
       (throw ArrowInvalid(

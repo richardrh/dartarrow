@@ -16,6 +16,7 @@ environment:
   sdk: ^3.13.0
 dependencies:
   libcompress: ^2.2.0
+  timezone: ^0.11.2
 dev_dependencies:
   test: 1.32.0
   coverage: 1.15.1

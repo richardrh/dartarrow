@@ -13,6 +13,8 @@ export 'src/core.dart'
     show
         ArrowInvalid,
         ArrowTypeError,
+        ArrowNotImplementedError,
+        inferType,
         Array,
         concatArrays,
         concatBatches,

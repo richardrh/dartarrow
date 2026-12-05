@@ -101,7 +101,8 @@ void main() {
       pa.Table.fromBatches([batch]).renameColumns(['y']).schema.metadata,
       isNull,
     );
-    expect(pa.RecordBatch.fromDartList([<String, Object?>{}, {}]).numRows, 2);
+    // PyArrow 26: rows come from columns, so no keys means no rows.
+    expect(pa.RecordBatch.fromDartList([<String, Object?>{}, {}]).numRows, 0);
   });
   test('nullable-generic native containers and lazy scalars preserve chunk behavior', () {
     final columns = <String, Object?>{
