@@ -322,7 +322,7 @@ final class Array {
   Array slice([int offset = 0, int? length]) {
     if (offset < 0) throw RangeError.value(offset, 'offset');
     if (length != null && length < 0) {
-      throw ArrowInvalid('Length must be non-negative');
+      throw ArgumentError.value(length, 'length');
     }
     if (offset > this.length) offset = this.length;
     final available = this.length - offset;

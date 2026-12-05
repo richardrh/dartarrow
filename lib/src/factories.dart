@@ -358,7 +358,9 @@ class _NativeTypeInference {
     }
     if (floats > 0) return float64();
     if (ints > 0) return int64();
-    if (dateTimes > 0) return TimestampType(TimeUnit.microsecond, timeZone: zone);
+    if (dateTimes > 0) {
+      return TimestampType(TimeUnit.microsecond, timeZone: zone);
+    }
     if (durations > 0) return const DurationType(TimeUnit.microsecond);
     if (bools > 0) return const BooleanType();
     if (binaries > 0) return const BinaryType();

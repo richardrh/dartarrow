@@ -94,7 +94,9 @@ bool _castSupported(DataType from, DataType to) {
   }
   if (from is DictionaryType) {
     if (to is NullType) return true;
-    if (to is DictionaryType) return _castSupported(from.valueType, to.valueType);
+    if (to is DictionaryType) {
+      return _castSupported(from.valueType, to.valueType);
+    }
     return !_isView(to) && _castSupported(from.valueType, to);
   }
   if (from is RunEndEncodedType) return false;
@@ -148,8 +150,8 @@ bool _castSupported(DataType from, DataType to) {
           from is TimeType ||
           from is TimestampType ||
           from is DurationType,
-    BinaryType() || FixedSizeBinaryType() =>
-      text || from is FixedSizeBinaryType,
+    BinaryType() ||
+    FixedSizeBinaryType() => text || from is FixedSizeBinaryType,
     DateType() =>
       integer(to.unit == DateUnit.day ? 32 : 64) ||
           string ||
@@ -298,7 +300,10 @@ Array _castArray(Array source, DataType target, {bool safe = true}) {
         final index = sources[i];
         children.add(
           index == null
-              ? array(List<Object?>.filled(source.length, null), type: field.type)
+              ? array(
+                  List<Object?>.filled(source.length, null),
+                  type: field.type,
+                )
               : _castArray(
                   source.children[index].slice(source.offset, source.length),
                   field.type,
@@ -450,7 +455,9 @@ _Value? _castRaw(
     );
   }
   if ((raw is _StringValue || raw is _BinaryValue) &&
-      (target is BooleanType || target is DateType || target is TimestampType)) {
+      (target is BooleanType ||
+          target is DateType ||
+          target is TimestampType)) {
     final text = raw is _StringValue
         ? raw.value
         : utf8.decode((raw as _BinaryValue).bytes);
@@ -787,7 +794,7 @@ _Value? _nativeRaw(
     );
   }
   if (type is UnionType) {
-    throw UnsupportedError(
+    throw ArrowNotImplementedError(
       'Union arrays cannot be built from native values; use Array.fromBuffers',
     );
   }
@@ -809,8 +816,7 @@ _Value? _nativeRaw(
       final rounded = value.isFinite
           ? _roundDoubleToScale(value, type.scale)
           : null;
-      if (rounded == null ||
-          rounded.abs().toString().length > type.precision) {
+      if (rounded == null || rounded.abs().toString().length > type.precision) {
         if (safe) {
           throw ArrowInvalid('Cannot convert $value to $type without overflow');
         }
@@ -974,7 +980,9 @@ _Value? _nativeRaw(
   }
   if (type is StructType) {
     // PyArrow also builds a struct from a sequence of (name, value) pairs.
-    if (!casting && value is List && value.every((e) => e is (String, Object?))) {
+    if (!casting &&
+        value is List &&
+        value.every((e) => e is (String, Object?))) {
       value = <Object?, Object?>{
         for (final entry in value.cast<(String, Object?)>()) entry.$1: entry.$2,
       };
@@ -1010,7 +1018,7 @@ _Value? _nativeRaw(
       'Cannot convert ${value.runtimeType} value $value to $type',
     );
   }
-  throw UnsupportedError(
+  throw ArrowNotImplementedError(
     'Conversion of ${value.runtimeType} to $type is unsupported',
   );
 }
@@ -1266,8 +1274,7 @@ double _decimalToFloat(BigInt unscaled, int scale, int bitWidth) {
   }
   final factor = BigInt.from(10).pow(scale);
   return round(
-    noSplit(unscaled ~/ factor, 0) +
-        noSplit(unscaled.remainder(factor), scale),
+    noSplit(unscaled ~/ factor, 0) + noSplit(unscaled.remainder(factor), scale),
   );
 }
 

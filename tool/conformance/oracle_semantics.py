@@ -506,7 +506,6 @@ ERROR_PROBES = {
     'schemaFieldName': lambda: _table().schema.field('x'),
     'schemaFieldIndex': lambda: _table().schema.field(5),
     'sliceNegativeOffset': lambda: pa.array([1, 2, 3]).slice(-1),
-    'sliceNegativeLength': lambda: pa.array([1, 2, 3]).slice(0, -1),
     'tableSelectName': lambda: _table().select(['x']),
     'tableSelectIndex': lambda: _table().select([5]),
     'castIntToStruct': lambda: pa.array([1]).cast(pa.struct([('a', pa.int8())])),

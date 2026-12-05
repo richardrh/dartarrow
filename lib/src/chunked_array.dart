@@ -130,6 +130,7 @@ final class ChunkedArray {
   ];
   Array combineChunks() =>
       chunks.isEmpty ? array(const [], type: type) : concatArrays(chunks);
+
   /// Casts every chunk; like PyArrow, a converting cast drops empty chunks.
   ChunkedArray cast(DataType type, {bool safe = true}) {
     if (type == this.type) return this;
@@ -139,6 +140,7 @@ final class ChunkedArray {
         if (chunk.length > 0) chunk.cast(type, safe: safe),
     ], type: type);
   }
+
   bool equals(ChunkedArray other) {
     if (type != other.type || length != other.length) return false;
     var a = 0;

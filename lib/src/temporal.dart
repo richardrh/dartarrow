@@ -131,12 +131,7 @@ BigInt _localCounter(BigInt counter, TimestampType type) {
 
 /// Casts a temporal [counter] of [from] to a temporal or string [to]; null
 /// when this function does not handle the pair.
-_Value? _castTemporal(
-  BigInt counter,
-  DataType from,
-  DataType to,
-  bool safe,
-) {
+_Value? _castTemporal(BigInt counter, DataType from, DataType to, bool safe) {
   switch ((from, to)) {
     case (_, Utf8Type()):
       return _StringValue(_formatTemporal(counter, from));
@@ -144,9 +139,7 @@ _Value? _castTemporal(
       if (fromUnit == toUnit) return _TemporalValue(counter);
       return toUnit == DateUnit.millisecond
           ? _TemporalValue(_fitSigned(counter * _millisPerDay, 64, safe))
-          : _TemporalValue(
-              _fitSigned(_floorDivide(counter, _millisPerDay), 32, safe),
-            );
+          : _TemporalValue(_fitSigned(_dateDays(counter, safe), 32, safe));
     case (TimestampType(), DateType(:final unit)):
       final perDay = _secondsPerDay * _perSecond((from as TimestampType).unit);
       final days = _floorDivide(_localCounter(counter, from), perDay);
@@ -188,22 +181,37 @@ _Value? _castTemporal(
           TimestampType(unit: final fromUnit),
           TimestampType(unit: final toUnit),
         ) ||
-        (
-          DurationType(unit: final fromUnit),
-          DurationType(unit: final toUnit),
-        ):
+        (DurationType(unit: final fromUnit), DurationType(unit: final toUnit)):
       return _TemporalValue(
-        _rescaleCounter(counter, _unitScale(fromUnit), _unitScale(toUnit), safe),
+        _rescaleCounter(
+          counter,
+          _unitScale(fromUnit),
+          _unitScale(toUnit),
+          safe,
+        ),
       );
     case (DateType(:final unit), TimestampType(unit: final toUnit)):
       return _TemporalValue(
         unit == DateUnit.day
-            ? _fitSigned(counter * _secondsPerDay * _perSecond(toUnit), 64, safe)
+            ? _fitSigned(
+                counter * _secondsPerDay * _perSecond(toUnit),
+                64,
+                safe,
+              )
             : _rescaleCounter(counter, 3, _unitScale(toUnit), safe),
       );
     default:
       return null;
   }
+}
+
+/// Whole days of a date64 counter: truncated toward zero, and with [safe]
+/// a partial day is [ArrowInvalid].
+BigInt _dateDays(BigInt millis, bool safe) {
+  if (safe && millis.remainder(_millisPerDay) != BigInt.zero) {
+    throw ArrowInvalid('Casting $millis would lose data');
+  }
+  return millis ~/ _millisPerDay;
 }
 
 BigInt _timeCounter(BigInt value, TimeUnit unit, bool safe) =>
@@ -275,12 +283,10 @@ String _formatTimeOfDay(BigInt counter, TimeUnit unit) {
   final era = (z >= 0 ? z : z - 146096) ~/ 146097;
   final dayOfEra = z - era * 146097;
   final yearOfEra =
-      (dayOfEra -
-          dayOfEra ~/ 1460 +
-          dayOfEra ~/ 36524 -
-          dayOfEra ~/ 146096) ~/
+      (dayOfEra - dayOfEra ~/ 1460 + dayOfEra ~/ 36524 - dayOfEra ~/ 146096) ~/
       365;
-  final dayOfYear = dayOfEra - (365 * yearOfEra + yearOfEra ~/ 4 - yearOfEra ~/ 100);
+  final dayOfYear =
+      dayOfEra - (365 * yearOfEra + yearOfEra ~/ 4 - yearOfEra ~/ 100);
   final shifted = (5 * dayOfYear + 2) ~/ 153;
   final day = dayOfYear - (153 * shifted + 2) ~/ 5 + 1;
   final month = shifted < 10 ? shifted + 3 : shifted - 9;
@@ -292,7 +298,8 @@ int _daysFromCivil(int year, int month, int day) {
   final y = month <= 2 ? year - 1 : year;
   final era = (y >= 0 ? y : y - 399) ~/ 400;
   final yearOfEra = y - era * 400;
-  final dayOfYear = (153 * (month > 2 ? month - 3 : month + 9) + 2) ~/ 5 + day - 1;
+  final dayOfYear =
+      (153 * (month > 2 ? month - 3 : month + 9) + 2) ~/ 5 + day - 1;
   final dayOfEra =
       yearOfEra * 365 + yearOfEra ~/ 4 - yearOfEra ~/ 100 + dayOfYear;
   return era * 146097 + dayOfEra - 719468;
@@ -385,5 +392,7 @@ _TemporalValue _parseTimestamp(String text, TimestampType type) {
 _BooleanValue _parseBoolean(String text) => switch (text.toLowerCase()) {
   'true' || '1' => const _BooleanValue(true),
   'false' || '0' => const _BooleanValue(false),
-  _ => throw ArrowInvalid("Failed to parse string: '$text' as a scalar of bool"),
+  _ => throw ArrowInvalid(
+    "Failed to parse string: '$text' as a scalar of bool",
+  ),
 };

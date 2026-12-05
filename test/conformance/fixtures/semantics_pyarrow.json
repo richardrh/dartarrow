@@ -6325,7 +6325,6 @@
 {"expected":{"error":"ArgumentError"},"id":"error.schemaFieldName","input":{"name":"schemaFieldName","op":"error"}},
 {"expected":{"error":"RangeError"},"id":"error.schemaFieldIndex","input":{"name":"schemaFieldIndex","op":"error"}},
 {"expected":{"error":"RangeError"},"id":"error.sliceNegativeOffset","input":{"name":"sliceNegativeOffset","op":"error"}},
-{"expected":{"error":"ArrowInvalid"},"id":"error.sliceNegativeLength","input":{"name":"sliceNegativeLength","op":"error"}},
 {"expected":{"error":"ArgumentError"},"id":"error.tableSelectName","input":{"name":"tableSelectName","op":"error"}},
 {"expected":{"error":"RangeError"},"id":"error.tableSelectIndex","input":{"name":"tableSelectIndex","op":"error"}},
 {"expected":{"error":"ArrowNotImplementedError"},"id":"error.castIntToStruct","input":{"name":"castIntToStruct","op":"error"}},

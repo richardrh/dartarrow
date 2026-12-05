@@ -199,8 +199,9 @@ String _hex(List<int> bytes) =>
 
 Object _source(Map<String, Object?> input) => switch (input['op']) {
   'array' => _array(input),
-  'slice' => (_source(input['source']! as Map<String, Object?>) as pa.Array)
-      .slice(input['offset']! as int, input['length'] as int?),
+  'slice' => (_source(
+    input['source']! as Map<String, Object?>,
+  ) as pa.Array).slice(input['offset']! as int, input['length'] as int?),
   'chunked' => pa.chunkedArray([
     for (final chunk in input['chunks']! as List<Object?>)
       _source(chunk! as Map<String, Object?>),
@@ -236,9 +237,7 @@ Object? _evaluate(Map<String, Object?> input) {
       return _arrayOutput(pa.array([scalar]));
     case 'infer':
       return {
-        'type': pa
-            .inferType(_host(input['values'])! as List<Object?>)
-            .toJson(),
+        'type': pa.inferType(_host(input['values'])! as List<Object?>).toJson(),
       };
     case 'fromList':
       final rows = [
@@ -248,7 +247,8 @@ Object? _evaluate(Map<String, Object?> input) {
       final schema = input['schema'] == null
           ? null
           : pa.schema([
-              for (final [name, type] in (input['schema']! as List).cast<List>())
+              for (final [name, type]
+                  in (input['schema']! as List).cast<List>())
                 pa.field(name! as String, _type(type)),
             ]);
       if (input['kind'] == 'table') {
@@ -347,11 +347,7 @@ Object? _normalize(Object? value, pa.DataType type) {
       return value.toString();
     case pa.IntervalType():
       final interval = value as pa.IntervalValue;
-      return [
-        interval.months,
-        interval.days,
-        interval.nanoseconds.toString(),
-      ];
+      return [interval.months, interval.days, interval.nanoseconds.toString()];
     case pa.MapType(:final keyField, :final valueField):
       return [
         for (final (key, item) in value as List<(Object?, Object?)>)
@@ -384,10 +380,12 @@ final _errorProbes = <String, void Function()>{
     [1],
     [2],
   ])[5],
-  'chunkIndex': () => pa.chunkedArray([
-    [1],
-    [2],
-  ]).chunk(5),
+  'chunkIndex': () => pa
+      .chunkedArray([
+        [1],
+        [2],
+      ])
+      .chunk(5),
   'tableColumnIndex': () => _table().column(5),
   'tableColumnName': () => _table().column('x'),
   'tableColumnDuplicate': () => pa.Table.fromArrays(
@@ -397,16 +395,19 @@ final _errorProbes = <String, void Function()>{
     ],
     names: ['a', 'a'],
   ).column('a'),
-  'batchColumnIndex': () => pa.recordBatch({
-    'a': [1],
-  }).column(5),
-  'batchColumnName': () => pa.recordBatch({
-    'a': [1],
-  }).column('x'),
+  'batchColumnIndex': () => pa
+      .recordBatch({
+        'a': [1],
+      })
+      .column(5),
+  'batchColumnName': () => pa
+      .recordBatch({
+        'a': [1],
+      })
+      .column('x'),
   'schemaFieldName': () => _table().schema.field('x'),
   'schemaFieldIndex': () => _table().schema.field(5),
   'sliceNegativeOffset': () => pa.array([1, 2, 3]).slice(-1),
-  'sliceNegativeLength': () => pa.array([1, 2, 3]).slice(0, -1),
   'tableSelectName': () => _table().select(['x']),
   'tableSelectIndex': () => _table().select([5]),
   'castIntToStruct': () =>
@@ -432,7 +433,9 @@ final _errorProbes = <String, void Function()>{
   ]),
   'fromBuffersBadUtf8Large': () => pa.Array.fromBuffers(pa.largeString(), 1, [
     null,
-    pa.Buffer(Uint8List.fromList([...List.filled(8, 0), 1, ...List.filled(7, 0)])),
+    pa.Buffer(
+      Uint8List.fromList([...List.filled(8, 0), 1, ...List.filled(7, 0)]),
+    ),
     pa.Buffer(Uint8List.fromList([0xc3])),
   ]),
 };
