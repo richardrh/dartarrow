@@ -154,7 +154,7 @@ bool _emitNulls(String nullSelectionBehavior) =>
     switch (nullSelectionBehavior) {
       'drop' => false,
       'emit_null' => true,
-      _ => throw ArrowInvalid(
+      _ => throw ArgumentError(
         '"$nullSelectionBehavior" is not a valid null selection behavior',
       ),
     };
@@ -358,13 +358,13 @@ List<_SortKey> _sortKeys(Array column) {
 bool _descendingOrder(String order) => switch (order) {
   'ascending' => false,
   'descending' => true,
-  _ => throw ArrowInvalid('"$order" is not a valid sort order'),
+  _ => throw ArgumentError('"$order" is not a valid sort order'),
 };
 
 bool _nullsFirst(String nullPlacement) => switch (nullPlacement) {
   'at_end' => false,
   'at_start' => true,
-  _ => throw ArrowInvalid('"$nullPlacement" is not a valid null placement'),
+  _ => throw ArgumentError('"$nullPlacement" is not a valid null placement'),
 };
 
 /// Stable lexicographic order of [length] rows over [keys].
@@ -500,7 +500,7 @@ Array _valueCounts(Array array) {
 bool _nullEncodingFlag(String nullEncoding) => switch (nullEncoding) {
   'mask' => false,
   'encode' => true,
-  _ => throw ArrowInvalid('"$nullEncoding" is not a valid null encoding'),
+  _ => throw ArgumentError('"$nullEncoding" is not a valid null encoding'),
 };
 
 Array _dictionaryEncode(Array array, String nullEncoding) {
@@ -668,11 +668,11 @@ Scalar _indexOf(Array data, Object? value, int? start, int? end) {
   if (start != null) {
     if (start < 0) throw RangeError('Offset must be non-negative');
     if (end != null && end < start) {
-      throw ArrowInvalid('Length must be non-negative');
+      throw ArgumentError('Length must be non-negative');
     }
     data = end != null ? data.slice(start, end - start) : data.slice(start);
   } else if (end != null) {
-    if (end < 0) throw ArrowInvalid('Length must be non-negative');
+    if (end < 0) throw ArgumentError('Length must be non-negative');
     data = data.slice(0, end);
   }
   final target = _fillScalar(value, data.type);

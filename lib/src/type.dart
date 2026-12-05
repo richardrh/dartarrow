@@ -445,7 +445,7 @@ sealed class DataType {
 
   /// Width in bits of a fixed-width type, as PyArrow's `bit_width`.
   ///
-  /// Throws [ArrowInvalid] for variable-width and nested types.
+  /// Throws [ArgumentError] for variable-width and nested types.
   int get bitWidth => switch (this) {
     BooleanType() => 1,
     DateType(:final unit) => unit == DateUnit.day ? 32 : 64,
@@ -460,15 +460,15 @@ sealed class DataType {
     FixedSizeBinaryType(:final byteWidth) => byteWidth * 8,
     DictionaryType(:final indexType) => indexType.bitWidth,
     ExtensionType(:final storageType) => storageType.bitWidth,
-    _ => throw ArrowInvalid('Non-fixed width type'),
+    _ => throw ArgumentError('Non-fixed width type'),
   };
 
   /// Width in bytes of a fixed-width type, as PyArrow's `byte_width`.
   ///
-  /// Throws [ArrowInvalid] for variable-width types and for `bool`.
+  /// Throws [ArgumentError] for variable-width types and for `bool`.
   int get byteWidth {
     final bits = bitWidth;
-    if (bits < 8) throw ArrowInvalid('Less than one byte');
+    if (bits < 8) throw ArgumentError('Less than one byte');
     return bits ~/ 8;
   }
 

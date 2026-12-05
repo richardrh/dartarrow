@@ -18,25 +18,12 @@ import pyarrow as pa
 import pyarrow.compute as pc
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from arrow_errors import dart_error_class as error_class  # noqa: E402
 from generate_api_fixtures import output  # noqa: E402
 
 OUT = Path('test/conformance/fixtures/arrayops_pyarrow.json')
 NAN = math.nan
 D = decimal.Decimal
-
-
-def error_class(e):
-    if isinstance(e, (pa.ArrowIndexError, IndexError)):
-        return 'RangeError'
-    if isinstance(e, (pa.ArrowNotImplementedError, NotImplementedError)):
-        return 'ArrowNotImplementedError'
-    if isinstance(e, (pa.ArrowTypeError, TypeError)):
-        return 'ArrowTypeError'
-    if isinstance(e, (pa.ArrowInvalid, ValueError)):
-        return 'ArrowInvalid'
-    if isinstance(e, KeyError):
-        return 'ArgumentError'
-    raise e
 
 
 # Inputs mirrored by test/arrayops_oracle_test.dart.

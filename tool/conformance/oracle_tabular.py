@@ -12,6 +12,8 @@ from pathlib import Path
 
 import pyarrow as pa
 
+from arrow_errors import dart_error_class as error_class
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -87,16 +89,6 @@ def norm(r):
         return {'kind': 'buffer', 'hex': r.hex().decode(), 'mutable': r.is_mutable}
     if isinstance(r, (list, tuple)): return [norm(x) for x in r]
     return jv(r)
-
-
-def error_class(e):
-    if isinstance(e, pa.ArrowInvalid): return 'ArrowInvalid'
-    if isinstance(e, (pa.ArrowTypeError, TypeError)): return 'ArrowTypeError'
-    if isinstance(e, IndexError): return 'RangeError'
-    if isinstance(e, (KeyError, ValueError)): return 'ArgumentError'
-    if isinstance(e, pa.ArrowNotImplementedError): return 'UnsupportedError'
-    if isinstance(e, OSError): return 'FormatException'
-    raise e
 
 
 # ---------------------------------------------------------------- inputs

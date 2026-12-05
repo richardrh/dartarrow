@@ -22,6 +22,7 @@ from pathlib import Path
 import pyarrow as pa
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from arrow_errors import dart_error_class as error_class  # noqa: E402
 from generate_fixtures import descriptor as _descriptor  # noqa: E402
 
 
@@ -133,20 +134,6 @@ def out_array(a):
         return {'type': descriptor(a.type), 'chunks': [len(c) for c in a.chunks],
                 'values': [norm(a[i]) for i in range(len(a))]}
     return {'type': descriptor(a.type), 'values': [norm(a[i]) for i in range(len(a))]}
-
-
-def error_class(e):
-    if isinstance(e, pa.ArrowNotImplementedError):
-        return 'ArrowNotImplementedError'
-    if isinstance(e, (pa.ArrowTypeError, TypeError)):
-        return 'ArrowTypeError'
-    if isinstance(e, IndexError):
-        return 'RangeError'
-    if isinstance(e, KeyError):
-        return 'ArgumentError'
-    if isinstance(e, (pa.ArrowInvalid, ValueError, OverflowError)):
-        return 'ArrowInvalid'
-    raise e
 
 
 def run(thunk):

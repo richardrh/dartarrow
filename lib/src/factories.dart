@@ -102,6 +102,8 @@ Array array(
     );
   } on ArrowInvalid {
     rethrow;
+  } on _PythonValueError {
+    rethrow;
   } on ArrowTypeError {
     rethrow;
   } on ArgumentError catch (error) {

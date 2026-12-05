@@ -804,19 +804,6 @@ _Py _pyPrimitive(DataType type, _Value raw) {
 }
 
 _Py _pyTemporal(DataType type, BigInt counter) {
-  final unit = switch (type) {
-    TimeType(:final unit) || DurationType(:final unit) => unit,
-    TimestampType(:final unit) => unit,
-    _ => null,
-  };
-  if (unit == TimeUnit.nanosecond &&
-      counter.remainder(BigInt.from(1000)) != BigInt.zero) {
-    // Python's datetime types stop at microseconds; PyArrow raises.
-    throw ArrowInvalid(
-      'Nanosecond resolution temporal type $counter is not safely '
-      'convertible to microseconds',
-    );
-  }
   switch (type) {
     case DateType(:final unit):
       final days = unit == DateUnit.day

@@ -18,6 +18,8 @@ from pathlib import Path
 import pyarrow as pa
 import pyarrow.types as pt
 
+from arrow_errors import dart_error_class as error_name
+
 
 class MyExt(pa.ExtensionType):
     """Parameterized test extension; the Dart test defines the same type."""
@@ -32,20 +34,6 @@ class MyExt(pa.ExtensionType):
     @classmethod
     def __arrow_ext_deserialize__(cls, storage_type, serialized):
         return MyExt(int(serialized), storage_type)
-
-
-def error_name(e):
-    if isinstance(e, IndexError):
-        return 'RangeError'
-    if isinstance(e, KeyError):
-        return 'ArgumentError'
-    if isinstance(e, pa.ArrowNotImplementedError):
-        return 'ArrowNotImplementedError'
-    if isinstance(e, TypeError):
-        return 'ArrowTypeError'
-    if isinstance(e, ValueError):
-        return 'ArrowInvalid'
-    raise e
 
 
 def outcome(fn):

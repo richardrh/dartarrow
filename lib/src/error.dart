@@ -16,3 +16,10 @@ class ArrowTypeError extends ArgumentError {
 class ArrowNotImplementedError extends UnsupportedError {
   ArrowNotImplementedError(String message) : super(message);
 }
+
+/// A plain argument error where PyArrow's Python layer raises a bare
+/// `ValueError` inside construction; `array()` passes it through instead of
+/// reporting it as [ArrowInvalid].
+class _PythonValueError extends ArgumentError {
+  _PythonValueError(String message) : super(message);
+}

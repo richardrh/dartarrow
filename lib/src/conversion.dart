@@ -863,8 +863,12 @@ _Value? _nativeRaw(
     if (value is int || value is BigInt) {
       n = _conversionInteger(value);
     } else if (!casting && value is double) {
-      // The builder truncates a float to an integer counter.
-      if (!value.isFinite) {
+      // The builder truncates a float to an integer counter. Python raises
+      // a plain ValueError for NaN and an OverflowError for infinity.
+      if (value.isNaN) {
+        throw _PythonValueError('cannot convert float NaN to integer');
+      }
+      if (value.isInfinite) {
         throw ArrowInvalid('Float $value cannot be converted to $type');
       }
       n = BigInt.from(value);

@@ -276,7 +276,7 @@ Uint8List? _maskValidity(Object? mask, int length) {
       : mask is Iterable
       ? [for (final v in mask) v as bool?]
       : throw ArrowTypeError('Mask must be an array of type boolean');
-  if (bits.contains(null)) throw ArrowInvalid('Mask must not contain nulls');
+  if (bits.contains(null)) throw ArgumentError('Mask must not contain nulls');
   if (bits.length != length) {
     throw ArrowInvalid('Mask length ${bits.length} does not match $length');
   }
@@ -468,7 +468,7 @@ Array _fixedSizeListFromArrays(
   final FixedSizeListType listType;
   if (type != null) {
     if (listSize != null) {
-      throw ArrowInvalid('Cannot specify both list_size and type');
+      throw ArgumentError('Cannot specify both list_size and type');
     }
     if (type is! FixedSizeListType) {
       throw ArrowTypeError('Expected fixed size list type, got $type');
@@ -479,7 +479,7 @@ Array _fixedSizeListFromArrays(
     listType = type;
   } else {
     if (listSize == null) {
-      throw ArrowInvalid('Should specify one of list_size and type');
+      throw ArgumentError('Should specify one of list_size and type');
     }
     if (listSize <= 0) {
       throw ArrowInvalid('list_size needs to be a strict positive integer');
@@ -565,10 +565,10 @@ Array _structFromArrays(
     fields = type.fields;
   }
   if (names == null && fields == null) {
-    throw ArrowInvalid('Must pass either names or fields');
+    throw ArgumentError('Must pass either names or fields');
   }
   if (names != null && fields != null) {
-    throw ArrowInvalid('Must pass either names or fields, not both');
+    throw ArgumentError('Must pass either names or fields, not both');
   }
   final children = [for (final a in arrays) _asArray(a)];
   if (children.isEmpty && (names ?? fields!).isEmpty) {
@@ -768,7 +768,7 @@ Array _dictionaryFromArrays(
   final values = _asArray(dictionary);
   final indexType = codes._storage;
   if (indexType is! IntegerType || indexType.bitWidth > 64) {
-    throw ArrowInvalid('Indices must be integer type');
+    throw ArgumentError('Indices must be integer type');
   }
   final n = values.length;
   final raw = <_Value?>[];
@@ -790,7 +790,7 @@ List<bool> _maskBools(Object mask) {
   final values = mask is Array
       ? mask.toDartList()
       : (mask as Iterable).toList();
-  if (values.contains(null)) throw ArrowInvalid('Mask must not contain nulls');
+  if (values.contains(null)) throw ArgumentError('Mask must not contain nulls');
   return values.cast<bool>();
 }
 

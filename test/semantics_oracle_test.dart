@@ -7,6 +7,7 @@ import 'package:dartarrow/arrow.dart' as pa;
 import 'package:test/test.dart';
 
 import 'conformance/fixture_loader.dart';
+import 'support/arrow_error_class.dart';
 
 const _fixture = 'test/conformance/fixtures/semantics_pyarrow.json';
 
@@ -101,18 +102,8 @@ Object? _canonical(Object? value) {
 Map<String, Object?> _run(Object? Function() body) {
   try {
     return {'ok': body()};
-  } on pa.ArrowNotImplementedError {
-    return {'error': 'ArrowNotImplementedError'};
-  } on pa.ArrowInvalid {
-    return {'error': 'ArrowInvalid'};
-  } on pa.ArrowTypeError {
-    return {'error': 'ArrowTypeError'};
-  } on RangeError {
-    return {'error': 'RangeError'};
-  } on ArgumentError {
-    return {'error': 'ArgumentError'};
   } on Object catch (error) {
-    return {'error': '${error.runtimeType}: $error'};
+    return {'error': arrowErrorClass(error)};
   }
 }
 

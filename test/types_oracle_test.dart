@@ -9,6 +9,7 @@ import 'package:dartarrow/ipc.dart' as ipc;
 import 'package:dartarrow/types.dart' as types;
 import 'package:test/test.dart';
 
+import 'support/arrow_error_class.dart';
 import 'support/fixture_loader.dart';
 
 /// The oracle's parameterized `MyExt` extension type.
@@ -28,8 +29,19 @@ final class MyExt extends pa.ExtensionType {
 /// Cases that differ from PyArrow by documented design.
 const _knownDifferences = <String, String>{
   'value_predicates.true': 'a Dart bool is not an int, unlike Python',
+  // PyArrow's str() raises below microseconds (Python datetime); a Dart
+  // toString prints all nine digits instead (test/printing_contract_test).
+  'scalar.time64ns[0]': _nanosecondText,
+  'scalar.time64ns[1]': _nanosecondText,
+  'scalar.time64ns[3]': _nanosecondText,
+  'scalar.ts_ns[0]': _nanosecondText,
+  'scalar.ts_ns[2]': _nanosecondText,
+  'scalar.ts_ns[3]': _nanosecondText,
+  'scalar.ts_ns_utc[1]': _nanosecondText,
 };
 
+const _nanosecondText =
+    'sub-microsecond scalars print instead of raising like PyArrow';
 final _predicates = <String, bool Function(pa.DataType)>{
   'is_binary': types.isBinary,
   'is_binary_view': types.isBinaryView,
@@ -84,15 +96,6 @@ final _predicates = <String, bool Function(pa.DataType)>{
   'is_unicode': types.isUnicode,
   'is_union': types.isUnion,
   'is_unsigned_integer': types.isUnsignedInteger,
-};
-
-String _errorName(Object e) => switch (e) {
-  pa.ArrowInvalid() => 'ArrowInvalid',
-  pa.ArrowTypeError() => 'ArrowTypeError',
-  RangeError() => 'RangeError',
-  ArgumentError() => 'ArgumentError',
-  UnsupportedError() => 'ArrowNotImplementedError',
-  _ => throw e,
 };
 
 Map<String, Object?> _accessors(pa.DataType t) => {
@@ -308,7 +311,7 @@ void main() {
             }
             results.add('ok');
           } catch (e) {
-            results.add(_errorName(e));
+            results.add(arrowErrorClass(e));
           }
         }
         setMyExt(true);
@@ -369,7 +372,7 @@ void main() {
       try {
         actual = {'ok': run((c['input']! as Map).cast<String, Object?>())};
       } catch (e) {
-        actual = {'error': _errorName(e)};
+        actual = {'error': arrowErrorClass(e)};
       }
       expect(actual, c['expected']);
     }, skip: _knownDifferences[id]);

@@ -6,6 +6,8 @@ import 'dart:typed_data';
 import 'package:dartarrow/arrow.dart' as pa;
 import 'package:test/test.dart';
 
+import 'support/arrow_error_class.dart';
+
 const _fixture = 'test/conformance/fixtures/arrayops_pyarrow.json';
 
 Future<List<Object?>> _loadFixture() async {
@@ -1126,15 +1128,6 @@ Map<String, Object? Function()> cases() {
 
 // ------------------------------------------------------------ normalize
 
-String errorClass(Object error) {
-  if (error is pa.ArrowTypeError) return 'ArrowTypeError';
-  if (error is pa.ArrowInvalid) return 'ArrowInvalid';
-  if (error is RangeError) return 'RangeError';
-  if (error is pa.ArrowNotImplementedError) return 'ArrowNotImplementedError';
-  if (error is ArgumentError) return 'ArgumentError';
-  throw error;
-}
-
 Map<String, Object?> describe(pa.DataType type) {
   Object? canonical(Object? raw) {
     if (raw is List) return raw.map(canonical).toList();
@@ -1421,7 +1414,7 @@ void main() {
         actual = {'ok': output(all[id]!())};
       } on Object catch (error) {
         try {
-          actual = {'error': errorClass(error)};
+          actual = {'error': arrowErrorClass(error)};
           cause = '$error';
         } on Object catch (unexpected, stack) {
           failures.add('$id: unexpected $unexpected\n$stack');

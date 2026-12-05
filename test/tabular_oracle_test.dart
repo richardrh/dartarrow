@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:dartarrow/arrow.dart' as pa;
 import 'package:test/test.dart';
 
+import 'support/arrow_error_class.dart';
 import 'support/fixture_loader.dart';
 
 // ------------------------------------------------------------ normalizing
@@ -115,15 +116,6 @@ Object? norm(Object? r) => switch (r) {
   _ => jv(r),
 };
 
-String errorClass(Object e) => switch (e) {
-  pa.ArrowInvalid() => 'ArrowInvalid',
-  pa.ArrowTypeError() => 'ArrowTypeError',
-  RangeError() => 'RangeError',
-  ArgumentError() => 'ArgumentError',
-  UnsupportedError() => 'UnsupportedError',
-  FormatException() => 'FormatException',
-  _ => 'Unexpected ${e.runtimeType}: $e',
-};
 
 // ------------------------------------------------------------ inputs
 
@@ -1121,7 +1113,7 @@ void main() {
       try {
         actual = {'ok': norm(fn())};
       } on Object catch (error) {
-        actual = {'error': errorClass(error)};
+        actual = {'error': arrowErrorClass(error)};
       }
       expect(jsonDecode(jsonEncode(actual)), record['expected']);
     });
