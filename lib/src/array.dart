@@ -209,7 +209,11 @@ final class Array {
       dictionary,
       List<Buffer?>.unmodifiable(buffers),
     );
-    array._validate();
+    try {
+      array._validate();
+    } on FormatException catch (error) {
+      throw ArrowInvalid(error.message);
+    }
     if (nullCount < -1 || nullCount >= 0 && nullCount != array.nullCount) {
       throw ArgumentError('nullCount disagrees with validity bitmap');
     }
@@ -1155,7 +1159,7 @@ Array concatArrays(List<Array> arrays) {
   if (arrays.length == 1) return arrays.single;
   final type = arrays.first.type;
   if (arrays.any((a) => a.type != type)) {
-    throw ArgumentError('Array types must match');
+    throw ArrowInvalid('Arrays to be concatenated must be identically typed');
   }
   var length = 0;
   for (final array in arrays) {

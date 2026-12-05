@@ -134,20 +134,11 @@ void main() {
       );
     });
 
-    test('rejects zone names that need a time zone database', () {
+    test('resolves IANA zone names', () {
       final ny = pa.array([
         DateTime.utc(2020, 1, 1, 3),
       ], type: pa.timestamp('us', tz: 'America/New_York'));
-      expect(
-        () => ny.cast(pa.date32()),
-        throwsA(
-          isA<UnsupportedError>().having(
-            (e) => e.message,
-            'message',
-            contains('time zone database'),
-          ),
-        ),
-      );
+      expect(ny.cast(pa.date32()).toDartList(), [DateTime.utc(2019, 12, 31)]);
     });
 
     test('date64 to date32 keeps Arrow truncation semantics', () {
@@ -539,7 +530,7 @@ void main() {
   // Expected values: PyArrow 26.0.0
   // `pa.array([0], pa.timestamp('us', tz=z)).cast(pa.date32())`.
   group('timestamp to date time zones', () {
-    test('match Arrow wherever no time zone database is needed', () {
+    test('match Arrow for fixed offsets, IANA names and invalid zones', () {
       final accepted = {
         '+05:30': DateTime.utc(1970),
         '-05:30': DateTime.utc(1969, 12, 31),
@@ -577,14 +568,20 @@ void main() {
           reason: zone,
         );
       }
-      // PyArrow accepts America/New_York, EST and rejects utc, Z, Foo; both
-      // need its time zone database.
-      for (final zone in ['America/New_York', 'EST', 'utc', 'Z', 'Foo']) {
+      // PyArrow resolves America/New_York and EST through its tz database
+      // and rejects utc, Z and Foo.
+      for (final zone in ['America/New_York', 'EST']) {
+        final array = pa.array([0], type: pa.timestamp('us', tz: zone));
+        expect(array.cast(pa.date32()).toDartList(), [
+          DateTime.utc(1969, 12, 31),
+        ], reason: zone);
+      }
+      for (final zone in ['utc', 'Z', 'Foo']) {
         expect(
           () => pa
               .array([0], type: pa.timestamp('us', tz: zone))
               .cast(pa.date32()),
-          throwsUnsupportedError,
+          throwsA(isA<pa.ArrowInvalid>()),
           reason: zone,
         );
       }

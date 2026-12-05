@@ -5,8 +5,8 @@ part of 'core.dart';
 // Every kernel works on logical positions and re-encodes through the raw
 // value path, so results are freshly packed and O(n) (sorting O(n log n)).
 
-UnsupportedError _noKernel(String function, List<DataType> types) =>
-    UnsupportedError(
+ArrowNotImplementedError _noKernel(String function, List<DataType> types) =>
+    ArrowNotImplementedError(
       "Function '$function' has no kernel matching input types "
       '(${types.join(', ')})',
     );
@@ -128,7 +128,7 @@ List<int?> _indexList(Object indices, DataType valuesType) {
 List<bool?> _maskList(Object mask, DataType valuesType) {
   if (mask is Array) {
     if (mask._storage is! BooleanType) {
-      throw UnsupportedError('Filter argument must be boolean type');
+      throw ArrowNotImplementedError('Filter argument must be boolean type');
     }
     return [
       for (var i = 0; i < mask.length; i++)
@@ -141,7 +141,9 @@ List<bool?> _maskList(Object mask, DataType valuesType) {
         switch (v) {
           null => null,
           final bool b => b,
-          _ => throw UnsupportedError('Filter argument must be boolean type'),
+          _ => throw ArrowNotImplementedError(
+            'Filter argument must be boolean type',
+          ),
         },
     ];
   }

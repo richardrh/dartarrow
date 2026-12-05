@@ -894,7 +894,8 @@ _Py _pyDateTime(BigInt counter, TimeUnit unit, String? timeZone) {
   var zoned = timeZone != null && timeZone.isNotEmpty;
   if (zoned) {
     try {
-      offset = _zoneOffsetSeconds(timeZone);
+      offset = _zoneOf(timeZone)!
+          .offsetAt(_floorDivide(counter, _unitsPerSecond(unit)));
       final fixedOffset = timeZone.startsWith('+') || timeZone.startsWith('-');
       tzRepr = !fixedOffset
           ? "zoneinfo.ZoneInfo(key='$timeZone')"

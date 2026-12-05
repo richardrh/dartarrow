@@ -754,7 +754,7 @@ Array _dictionaryFromArrays(
   final Array codes;
   if (indices is Array) {
     if (mask != null) {
-      throw UnsupportedError(
+      throw ArrowNotImplementedError(
         'mask not implemented with Arrow array inputs yet',
       );
     }

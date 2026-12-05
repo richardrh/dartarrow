@@ -94,7 +94,12 @@ final class RecordBatch {
       schema: schema,
       metadata: metadata,
     );
-    return RecordBatch._(result.schema, result.columns, rows.length);
+    // Like PyArrow, the row count comes from the columns: none, no rows.
+    return RecordBatch._(
+      result.schema,
+      result.columns,
+      names.isEmpty ? 0 : rows.length,
+    );
   }
   factory RecordBatch.fromStructArray(Array array) {
     final type = array.type;

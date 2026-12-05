@@ -27,8 +27,6 @@ final class MyExt extends pa.ExtensionType {
 
 /// Cases that differ from PyArrow by documented design.
 const _knownDifferences = <String, String>{
-  'scalar.ts_s_ny[0]': 'named time zones need a tz database',
-  'scalar.ts_s_ny[1]': 'named time zones need a tz database',
   'value_predicates.true': 'a Dart bool is not an int, unlike Python',
 };
 

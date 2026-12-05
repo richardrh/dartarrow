@@ -1130,7 +1130,7 @@ String errorClass(Object error) {
   if (error is pa.ArrowTypeError) return 'ArrowTypeError';
   if (error is pa.ArrowInvalid) return 'ArrowInvalid';
   if (error is RangeError) return 'RangeError';
-  if (error is UnsupportedError) return 'ArrowNotImplementedError';
+  if (error is pa.ArrowNotImplementedError) return 'ArrowNotImplementedError';
   if (error is ArgumentError) return 'ArgumentError';
   throw error;
 }
@@ -1429,7 +1429,7 @@ void main() {
         }
       }
       // Where PyArrow has no kernel, Dart may either refuse with
-      // UnsupportedError or provide its documented sensible result.
+      // ArrowNotImplementedError or provide its documented sensible result.
       if (expected['error'] == 'ArrowNotImplementedError' &&
           (actual as Map).containsKey('ok')) {
         continue;

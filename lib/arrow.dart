@@ -15,6 +15,8 @@ export 'src/core.dart'
         ArrowTypeError,
         nulls,
         repeat,
+        ArrowNotImplementedError,
+        inferType,
         Array,
         concatArrays,
         concatBatches,

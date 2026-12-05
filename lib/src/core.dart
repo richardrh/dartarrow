@@ -6,6 +6,8 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:libcompress/libcompress.dart' as libcompress;
+import 'package:timezone/data/latest_all.dart' as tz_data;
+import 'package:timezone/timezone.dart' as tz;
 
 import 'ipc_compression_vm.dart'
     if (dart.library.js_interop) 'ipc_compression_web.dart'
@@ -39,6 +41,7 @@ part 'typed_arrays.dart';
 part 'table.dart';
 part 'tabular.dart';
 part 'tabular_concat.dart';
+part 'temporal.dart';
 part 'type.dart';
 part 'type_factories.dart';
 part 'value.dart';

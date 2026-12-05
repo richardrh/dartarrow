@@ -317,6 +317,7 @@ class Scalar {
 
   Scalar cast(DataType targetType, {bool safe = true}) {
     if (type == targetType) return this;
+    _checkCast(type, targetType);
     try {
       if (this is DictionaryScalar && targetType is! DictionaryType) {
         return (this as DictionaryScalar).value.cast(targetType, safe: safe);
