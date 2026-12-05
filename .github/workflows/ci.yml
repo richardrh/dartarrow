@@ -87,6 +87,12 @@ jobs:
         run: |
           python tool/conformance/generate_api_fixtures.py --output /tmp/api_pyarrow.json
           cmp test/conformance/fixtures/api_pyarrow.json /tmp/api_pyarrow.json
+      - name: Regenerate and compare per-area PyArrow oracles exactly
+        run: |
+          for script in tool/conformance/oracle_*.py; do
+            python "$script"
+          done
+          git diff --exit-code -- test/conformance/fixtures/
       - name: Resolve locked dependencies
         run: dart pub get --enforce-lockfile
       - name: Regenerate Arrow IPC fixtures and compare exactly
