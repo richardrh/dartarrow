@@ -808,7 +808,7 @@ _Value? _nativeRaw(
         type.scale,
         safe || !casting,
       );
-    } else if (value is int || value is BigInt) {
+    } else if (_isHostInteger(value)) {
       unscaled = _rescale(_conversionInteger(value), 0, type.scale, true);
     } else if (casting && value is double) {
       // Arrow rounds the exact binary value half to even; safe=false turns

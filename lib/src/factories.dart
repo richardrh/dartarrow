@@ -432,7 +432,9 @@ Array _encodeNative(
       }
     } else if (type is BooleanType && native is bool) {
       if (native) data[i >> 3] |= 1 << (i & 7);
-    } else if (type is FloatingType && native is double) {
+    } else if (type is FloatingType &&
+        native is double &&
+        !_isHostInteger(native)) {
       final start = i * width;
       switch (width) {
         case 2:
