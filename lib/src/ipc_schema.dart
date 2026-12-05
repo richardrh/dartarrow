@@ -376,7 +376,7 @@ _IpcSchema _ipcReadSchema(_FbTableView table, IpcLimits limits) {
     final extension = find(_ipcExtensionName);
     final registered = extension == null
         ? null
-        : _registeredExtension(
+        : _ipcDeserializeExtension(
             _lossyUtf8(extension),
             type,
             find(_ipcExtensionMetadata) ?? Uint8List(0),

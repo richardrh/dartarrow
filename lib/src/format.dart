@@ -93,7 +93,7 @@ String _formatSchema(
     if (values == null || values.isEmpty) return;
     newline();
     writeIndent();
-    out.text(title);
+    out.write(title);
     for (final MapEntry(:key, :value) in values.entries) {
       newline();
       writeIndent();
@@ -113,15 +113,21 @@ String _formatSchema(
   }
 
   void field(Field f) {
-    out.text('${f.name}: ${f.type}${f.nullable ? '' : ' not null'}');
+    out
+      ..write(f.name)
+      ..write(': ')
+      ..write('${f.type}');
+    if (!f.nullable) out.write(' not null');
     final children = _childFieldsOf(f.type);
+    // Arrow indents grandchildren four columns deeper than children.
+    final step = indent == 0 ? 2 : 4;
     for (var i = 0; i < children.length; i++) {
       newline();
-      indent += 2;
+      indent += step;
       writeIndent();
-      out.text('child $i, ');
+      out.write('child $i, ');
       field(children[i]);
-      indent -= 2;
+      indent -= step;
     }
     if (showFieldMetadata) {
       indent += 2;
@@ -146,6 +152,9 @@ final class _ByteSink {
   final BytesBuilder _bytes = BytesBuilder(copy: false);
 
   void text(String value) => _bytes.add(utf8.encode(value));
+
+  /// [value] as one Arrow `Write`, truncated to the element size limit.
+  void write(String value) => limited(utf8.encode(value));
 
   void limited(List<int> value) {
     if (value.length <= limit) {
@@ -270,6 +279,7 @@ final class _ArrayPrinter {
   }
 
   void print(Array array) {
+    if (array.type is ExtensionType) return print(array.storage);
     final type = _physicalType(array.type);
     switch (type) {
       case NullType():
@@ -327,7 +337,7 @@ final class _ArrayPrinter {
         _validity(array);
         _newline();
         _indent();
-        out.text('-- type_ids: ');
+        out.write('-- type_ids: ');
         _child(
           _bufferArray(array, IntegerType(8), 1, array.offset, array.length),
           increment: true,
@@ -335,7 +345,7 @@ final class _ArrayPrinter {
         if (mode == UnionMode.dense) {
           _newline();
           _indent();
-          out.text('-- value_offsets: ');
+          out.write('-- value_offsets: ');
           _child(
             _bufferArray(array, IntegerType(32), 2, array.offset, array.length),
             increment: true,
@@ -350,11 +360,11 @@ final class _ArrayPrinter {
       case DictionaryType(:final indexType):
         _newline();
         _indent();
-        out.text('-- dictionary:\n');
+        out.write('-- dictionary:\n');
         _child(array.dictionary!, increment: true);
         _newline();
         _indent();
-        out.text('-- indices:\n');
+        out.write('-- indices:\n');
         _child(
           Array._(
             indexType,
@@ -370,11 +380,11 @@ final class _ArrayPrinter {
       case RunEndEncodedType():
         _newline();
         _indent();
-        out.text('-- run_ends:\n');
+        out.write('-- run_ends:\n');
         _child(array.children[0], increment: true);
         _newline();
         _indent();
-        out.text('-- values:\n');
+        out.write('-- values:\n');
         _child(array.children[1], increment: true);
       default:
         _primitive(array, (value) => _formatArrowValue(type, value));
@@ -383,13 +393,13 @@ final class _ArrayPrinter {
 
   void _validity(Array array) {
     _indent();
-    out.text('-- is_valid:');
+    out.write('-- is_valid:');
     if (array.nullCount > 0) {
       _newline();
       _indent();
       _child(array.isValid(), increment: true);
     } else {
-      out.text(' all not null');
+      out.write(' all not null');
     }
   }
 
@@ -397,7 +407,7 @@ final class _ArrayPrinter {
     for (var i = 0; i < children.length; i++) {
       out.text('\n');
       _indent();
-      out.text('-- child $i type: ${fields[i].type}\n');
+      out.write('-- child $i type: ${fields[i].type}\n');
       _child(children[i], increment: true);
     }
   }
@@ -449,7 +459,7 @@ String _formatArrowValue(DataType type, _Value value) => switch (value) {
     DateType(:final unit) => _civilDate(
       unit == DateUnit.day
           ? counter
-          : _floorDiv(counter, BigInt.from(86400000)),
+          : counter ~/ BigInt.from(86400000), // Arrow truncates toward zero.
     ),
     TimestampType(:final unit, :final timeZone) =>
       '${_dateTimeText(counter, unit, ' ')}'
@@ -476,7 +486,7 @@ String _formatChunkedArray(ChunkedArray chunked, _PrettyOptions options) {
   for (var i = 0; i < n; i++) {
     if (i >= window && i < n - window) {
       if (!skipped) {
-        if (!skip) out.text(indent);
+        out.text(indent);
         out.text('...,');
         if (!skip) out.text('\n');
         skipped = true;
@@ -492,7 +502,7 @@ String _formatChunkedArray(ChunkedArray chunked, _PrettyOptions options) {
       if (!skip) out.text('\n');
     }
   }
-  if (!skip) out.text('\n');
+  if (!options.skipNewLines) out.text('\n');
   out
     ..text(indent)
     ..text(']');
@@ -794,6 +804,19 @@ _Py _pyPrimitive(DataType type, _Value raw) {
 }
 
 _Py _pyTemporal(DataType type, BigInt counter) {
+  final unit = switch (type) {
+    TimeType(:final unit) || DurationType(:final unit) => unit,
+    TimestampType(:final unit) => unit,
+    _ => null,
+  };
+  if (unit == TimeUnit.nanosecond &&
+      counter.remainder(BigInt.from(1000)) != BigInt.zero) {
+    // Python's datetime types stop at microseconds; PyArrow raises.
+    throw ArrowInvalid(
+      'Nanosecond resolution temporal type $counter is not safely '
+      'convertible to microseconds',
+    );
+  }
   switch (type) {
     case DateType(:final unit):
       final days = unit == DateUnit.day

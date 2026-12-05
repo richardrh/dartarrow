@@ -269,3 +269,23 @@ Array _extensionFromStorage(ExtensionType type, Array storage) {
 }
 
 String _lossyUtf8(List<int> bytes) => utf8.decode(bytes, allowMalformed: true);
+
+/// Carries an [ExtensionType.deserialize] failure through the IPC reader's
+/// error translation, so it surfaces as PyArrow's error class would.
+final class _IpcExtensionError {
+  const _IpcExtensionError(this.error, this.stackTrace);
+  final Object error;
+  final StackTrace stackTrace;
+}
+
+ExtensionType? _ipcDeserializeExtension(
+  String name,
+  DataType storage,
+  Uint8List serialized,
+) {
+  try {
+    return _registeredExtension(name, storage, serialized);
+  } catch (error, stackTrace) {
+    throw _IpcExtensionError(error, stackTrace);
+  }
+}

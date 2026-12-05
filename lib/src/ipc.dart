@@ -348,5 +348,7 @@ T _ipcGuard<T>(T Function() body) {
     throw FormatException('Invalid Arrow IPC data: ${error.message}');
   } on StateError catch (error) {
     throw FormatException('Invalid Arrow IPC data: ${error.message}');
+  } on _IpcExtensionError catch (e) {
+    Error.throwWithStackTrace(e.error, e.stackTrace);
   }
 }
