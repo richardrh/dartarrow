@@ -44,7 +44,14 @@ Array array(
       throw ArgumentError('Mask length must match values');
     }
     Object? at(int i) => flags != null && flags[i] ? null : input[i];
-    final dtype = type ?? _inferNativeType(Iterable.generate(input.length, at));
+    var dtype = type ?? _inferNativeType(Iterable.generate(input.length, at));
+    // PyArrow's string builder switches to binary when the top-level
+    // sequence it inferred as string also holds bytes.
+    if (type == null &&
+        dtype is Utf8Type &&
+        Iterable.generate(input.length, at).any((v) => v is Uint8List)) {
+      dtype = const BinaryType();
+    }
     if (dtype is DictionaryType) {
       final unique = <_Value?>[];
       final lookup = <_Value, int>{};
@@ -155,133 +162,209 @@ class _NativeValues extends ListBase<_Value?> {
       throw UnsupportedError('Read only');
 }
 
-DataType _inferNativeType(Iterable<Object?> values) {
-  final inference = _NativeTypeInference();
-  DataType? scalarType;
-  var onlyScalars = true;
-  var sawScalar = false;
-  for (final value in values) {
-    if (value is Scalar) {
-      sawScalar = true;
-      if (scalarType != null && scalarType != value.type) onlyScalars = false;
-      scalarType ??= value.type;
-      inference.add(
-        value is DictionaryScalar ? value.value.value : value.value,
-      );
-    } else {
-      if (value != null) onlyScalars = false;
-      inference.add(value);
-    }
+/// The Arrow datatype PyArrow's `infer_type` gives [values]: masked entries
+/// (where [mask] is true) count as nulls.
+///
+/// Inference follows Arrow's sequence type inferrer. Each value is counted by
+/// kind and the result is chosen by priority: list, struct, decimal, float,
+/// int, timestamp, duration, bool, binary, string, interval, then null.
+/// Scanning a sequence stops at its first bool, float, string, bytes,
+/// `DateTime`, `Duration` or interval value, so `[1, 'a']` infers int64 and
+/// `['a', 1]` string. Lists and maps cannot be mixed with other non-null
+/// values ([ArrowInvalid]); map keys must be strings ([ArrowTypeError]).
+/// Decimals take the largest integer-digit count plus the largest scale,
+/// switching to decimal256 above precision 38. Scalars give their own type and
+/// cannot be mixed with host values or scalars of another type.
+DataType inferType(List<Object?> values, {Iterable<bool>? mask}) {
+  final flags = mask?.toList();
+  if (flags != null && flags.length != values.length) {
+    throw ArrowInvalid('Mask length must match values');
   }
-  if (onlyScalars && sawScalar) return scalarType!;
-  return inference.finish();
+  return _inferNativeType(
+    flags == null
+        ? values
+        : [for (var i = 0; i < values.length; i++) flags[i] ? null : values[i]],
+  );
 }
+
+DataType _inferNativeType(Iterable<Object?> values) =>
+    (_NativeTypeInference()..visitSequence(values)).finish();
 
 // Only type summaries survive the scan, including for nested child values.
 class _NativeTypeInference {
-  String? kind;
+  int total = 0;
+  int nones = 0;
+  int bools = 0;
+  int ints = 0;
+  int floats = 0;
+  int strings = 0;
+  int binaries = 0;
+  int dateTimes = 0;
+  int durations = 0;
+  int intervals = 0;
+  int decimals = 0;
+  int lists = 0;
+  int structs = 0;
+  int scalars = 0;
+  int temporals = 0;
+  String? zone;
+  DataType? scalarType;
+  TemporalValue? temporal;
+  int? maxScale;
+  int? maxIntegerDigits;
   _NativeTypeInference? child;
   final fields = <String, _NativeTypeInference>{};
-  TemporalValue? temporal;
-  int? scale;
-  int? integerDigits;
-  bool utc = false;
-  bool dateTimeSeen = false;
 
-  void add(Object? value) {
-    if (value == null) return;
-    final next = switch (value) {
-      bool() => 'bool',
-      _ when _isHostInteger(value) => 'int',
-      num() => 'float',
-      String() => 'string',
-      Uint8List() => 'binary',
-      List() => 'list',
-      Map() => 'struct',
-      DateTime() => 'datetime',
-      Duration() => 'duration',
-      TemporalValue() => 'temporal',
-      DecimalValue() => 'decimal',
-      _ => throw ArgumentError('Cannot infer an Arrow datatype for $value'),
-    };
-    if (kind == null) {
-      kind = next;
-    } else if (kind != next) {
-      if ((kind == 'int' || kind == 'float') &&
-          (next == 'int' || next == 'float')) {
-        kind = 'float';
-      } else if ((kind == 'string' || kind == 'binary') &&
-          (next == 'string' || next == 'binary')) {
-        kind = 'binary';
-      } else {
-        throw ArgumentError('Cannot infer a common Arrow datatype');
-      }
-    }
-    if (value is List && value is! Uint8List) {
-      final item = child ??= _NativeTypeInference();
-      for (final element in value) {
-        item.add(element);
-      }
-    } else if (value is Map) {
-      for (final entry in value.entries) {
-        final name = entry.key;
-        if (name is! String) throw ArgumentError('Struct keys must be strings');
-        (fields[name] ??= _NativeTypeInference()).add(entry.value);
-      }
-    } else if (value is TemporalValue) {
-      temporal ??= value;
-    } else if (value is DateTime) {
-      if (!dateTimeSeen) {
-        utc = value.isUtc;
-        dateTimeSeen = true;
-      }
-    } else if (value is DecimalValue) {
-      if (scale == null || value.scale > scale!) scale = value.scale;
-      final digits = value.unscaled.abs().toString().length - value.scale;
-      if (integerDigits == null || digits > integerDigits!) {
-        integerDigits = digits;
-      }
+  void visitSequence(Iterable<Object?> values) {
+    for (final value in values) {
+      if (!visit(value)) break;
     }
   }
 
-  DataType finish() => switch (kind) {
-    null => const NullType(),
-    'bool' => const BooleanType(),
-    'int' => int64(),
-    'float' => float64(),
-    'string' => const Utf8Type(),
-    'binary' => const BinaryType(),
-    'list' => ListType(Field('item', child!.finish())),
-    'struct' => _structType(),
-    'datetime' => TimestampType(
-      TimeUnit.microsecond,
-      timeZone: utc ? 'UTC' : null,
-    ),
-    'duration' => const DurationType(TimeUnit.microsecond),
-    'temporal' => switch (temporal!.kind) {
-      'date' => DateType(temporal!.dateUnit ?? DateUnit.day),
-      'time' => TimeType(temporal!.unit),
-      'duration' => DurationType(temporal!.unit),
-      _ => TimestampType(temporal!.unit, timeZone: temporal!.timeZone),
-    },
-    'decimal' => () {
-      final precision = integerDigits! + scale! < 1
-          ? 1
-          : integerDigits! + scale!;
+  /// Counts [value]; false when Arrow stops scanning the enclosing sequence.
+  bool visit(Object? value) {
+    total++;
+    switch (value) {
+      case null:
+        nones++;
+      case Scalar():
+        scalars++;
+        if (scalarType != null && scalarType != value.type) {
+          throw ArrowInvalid(
+            'Cannot mix scalars of type $scalarType and ${value.type}',
+          );
+        }
+        scalarType = value.type;
+      case bool():
+        bools++;
+        return false;
+      case _ when _isHostInteger(value):
+        ints++;
+      case num():
+        floats++;
+        return false;
+      case String():
+        strings++;
+        return false;
+      case Uint8List():
+        binaries++;
+        return false;
+      case DateTime():
+        if (dateTimes++ == 0) zone = value.isUtc ? 'UTC' : null;
+        return false;
+      case Duration():
+        durations++;
+        return false;
+      case IntervalValue():
+        intervals++;
+        return false;
+      case TemporalValue():
+        temporals++;
+        final previous = temporal;
+        if (previous != null &&
+            (previous.kind != value.kind ||
+                previous.unit != value.unit ||
+                previous.timeZone != value.timeZone ||
+                previous.dateUnit != value.dateUnit)) {
+          throw ArrowInvalid('Cannot mix temporal values of different types');
+        }
+        temporal = value;
+      case DecimalValue():
+        decimals++;
+        final digits = value.unscaled.abs().toString().length;
+        final int precision;
+        final int scale;
+        if (value.scale <= 0) {
+          precision = digits - value.scale;
+          scale = 0;
+        } else {
+          scale = value.scale;
+          precision = math.max(digits, scale);
+        }
+        if (maxScale == null || scale > maxScale!) maxScale = scale;
+        final integerDigits = precision - scale;
+        if (maxIntegerDigits == null || integerDigits > maxIntegerDigits!) {
+          maxIntegerDigits = integerDigits;
+        }
+      case List():
+        lists++;
+        (child ??= _NativeTypeInference()).visitSequence(value);
+      case Map():
+        structs++;
+        for (final MapEntry(:key, value: item) in value.entries) {
+          if (key is! String) {
+            throw ArrowTypeError(
+              'Expected dict key of type str or bytes, got ${key.runtimeType}',
+            );
+          }
+          (fields[key] ??= _NativeTypeInference()).visit(item);
+        }
+      default:
+        throw ArrowInvalid(
+          'Cannot infer an Arrow datatype for ${value.runtimeType} value',
+        );
+    }
+    return true;
+  }
+
+  DataType finish() {
+    if (scalars > 0) {
+      if (scalars + nones != total) {
+        throw ArrowInvalid(
+          'Arrow scalars cannot be mixed with other host values',
+        );
+      }
+      return scalarType!;
+    }
+    if (temporals > 0) {
+      if (temporals + nones != total) {
+        throw ArrowInvalid(
+          'TemporalValue cannot be mixed with other host values',
+        );
+      }
+      final value = temporal!;
+      return switch (value.kind) {
+        'date' => DateType(value.dateUnit ?? DateUnit.day),
+        'time' => TimeType(value.unit),
+        'duration' => DurationType(value.unit),
+        _ => TimestampType(value.unit, timeZone: value.timeZone),
+      };
+    }
+    if (lists > 0) {
+      if (lists + nones != total) {
+        throw ArrowInvalid('cannot mix list and non-list, non-null values');
+      }
+      return ListType(Field('item', child!.finish()));
+    }
+    if (structs > 0) {
+      if (structs + nones != total) {
+        throw ArrowInvalid('cannot mix struct and non-struct, non-null values');
+      }
+      return StructType([
+        for (final MapEntry(:key, :value) in fields.entries)
+          Field(key, value.finish()),
+      ]);
+    }
+    if (decimals > 0) {
+      final precision = maxIntegerDigits! + maxScale!;
+      if (precision > 76) {
+        throw ArrowInvalid('Decimal precision $precision exceeds 76');
+      }
       return DecimalType(
         precision,
-        scale!,
+        maxScale!,
         bitWidth: precision > 38 ? 256 : 128,
       );
-    }(),
-    _ => throw StateError('Unknown inference kind'),
-  };
-
-  StructType _structType() {
-    final names = fields.keys;
-    return StructType([
-      for (final name in names) Field(name, fields[name]!.finish()),
-    ]);
+    }
+    if (floats > 0) return float64();
+    if (ints > 0) return int64();
+    if (dateTimes > 0) return TimestampType(TimeUnit.microsecond, timeZone: zone);
+    if (durations > 0) return const DurationType(TimeUnit.microsecond);
+    if (bools > 0) return const BooleanType();
+    if (binaries > 0) return const BinaryType();
+    if (strings > 0) return const Utf8Type();
+    if (intervals > 0) return monthDayNanoInterval();
+    return const NullType();
   }
 }
 

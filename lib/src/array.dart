@@ -166,7 +166,11 @@ final class Array {
       dictionary,
       List<Buffer?>.unmodifiable(buffers),
     );
-    array._validate();
+    try {
+      array._validate();
+    } on FormatException catch (error) {
+      throw ArrowInvalid(error.message);
+    }
     if (nullCount < -1 || nullCount >= 0 && nullCount != array.nullCount) {
       throw ArgumentError('nullCount disagrees with validity bitmap');
     }
@@ -318,7 +322,7 @@ final class Array {
   Array slice([int offset = 0, int? length]) {
     if (offset < 0) throw RangeError.value(offset, 'offset');
     if (length != null && length < 0) {
-      throw ArgumentError.value(length, 'length');
+      throw ArrowInvalid('Length must be non-negative');
     }
     if (offset > this.length) offset = this.length;
     final available = this.length - offset;
@@ -947,7 +951,7 @@ Array concatArrays(List<Array> arrays) {
   if (arrays.length == 1) return arrays.single;
   final type = arrays.first.type;
   if (arrays.any((a) => a.type != type)) {
-    throw ArgumentError('Array types must match');
+    throw ArrowInvalid('Arrays to be concatenated must be identically typed');
   }
   var length = 0;
   for (final array in arrays) {

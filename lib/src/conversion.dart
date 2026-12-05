@@ -1,9 +1,190 @@
 part of 'core.dart';
 
+bool _isNested(DataType type) =>
+    type is ListType ||
+    type is FixedSizeListType ||
+    type is StructType ||
+    type is MapType ||
+    type is UnionType ||
+    type is RunEndEncodedType;
+
+StructType _mapEntries(MapType type) =>
+    StructType([type.keyField, type.valueField]);
+
+/// For each target field, the source field Arrow's struct cast reads: the
+/// first not yet used source field of the same name, or null when there is
+/// none, which fills the field with nulls. A missing non-nullable field is an
+/// [ArrowTypeError].
+List<int?> _structFieldSources(StructType from, StructType to) {
+  final used = <int>{};
+  return [
+    for (final field in to.fields)
+      () {
+        for (var i = 0; i < from.fields.length; i++) {
+          if (from.fields[i].name == field.name && used.add(i)) return i;
+        }
+        if (!field.nullable) {
+          throw ArrowTypeError(
+            'Struct cast cannot fill non-nullable field ${field.name}',
+          );
+        }
+        return null;
+      }(),
+  ];
+}
+
+/// Throws unless Arrow 26 implements a cast from [from] to [to]:
+/// [ArrowNotImplementedError] for missing kernels, [ArrowTypeError] for a map
+/// to list cast and [ArrowInvalid] where Arrow rejects the target type itself
+/// (a decimal too narrow for every value of an integer type). Integer to
+/// dictionary casts are a deliberate extension.
+void _checkCast(DataType from, DataType to) {
+  if (from is MapType &&
+      to is ListType &&
+      !to.view &&
+      to.field.type is! StructType) {
+    throw ArrowTypeError('Cannot cast $from to $to');
+  }
+  if (from is MapType && to is FixedSizeListType) {
+    throw ArrowInvalid('Cannot cast $from to $to');
+  }
+  if (from is FixedSizeListType &&
+      to is FixedSizeListType &&
+      from.size != to.size) {
+    throw ArrowTypeError('Size of FixedSizeList is not the same');
+  }
+  if (!_castSupported(from, to)) {
+    // Arrow decodes a dictionary and then casts its values, reporting a
+    // missing value kernel as invalid data, except for nested and view
+    // targets, which have no dictionary decoding kernel at all.
+    if (from is DictionaryType &&
+        to is! DictionaryType &&
+        !_isView(to) &&
+        !_isNested(to)) {
+      throw ArrowInvalid('Unsupported cast from ${from.valueType} to $to');
+    }
+    throw ArrowNotImplementedError('Unsupported cast from $from to $to');
+  }
+  final integer = from is DictionaryType ? from.valueType : from;
+  if (integer is IntegerType && to is DecimalType) {
+    final from = integer;
+    final digits = (from.signed ? from.minimum.abs() : from.maximum)
+        .toString()
+        .length;
+    if (to.precision - to.scale < digits) {
+      throw ArrowInvalid(
+        'Precision is not great enough for the result. It should be at '
+        'least ${digits + to.scale}',
+      );
+    }
+  }
+}
+
+bool _castSupported(DataType from, DataType to) {
+  if (from == to) return true;
+  if (from is ExtensionType) {
+    return _castSupported(
+      from.storageType,
+      to is ExtensionType ? to.storageType : to,
+    );
+  }
+  if (to is ExtensionType) return _castSupported(from, to.storageType);
+  if (from is NullType) {
+    return to is! RunEndEncodedType && !(to is ListType && to.view);
+  }
+  if (from is DictionaryType) {
+    if (to is NullType) return true;
+    if (to is DictionaryType) return _castSupported(from.valueType, to.valueType);
+    return !_isView(to) && _castSupported(from.valueType, to);
+  }
+  if (from is RunEndEncodedType) return false;
+  final string = from is Utf8Type && !_isView(from);
+  final binary = from is BinaryType && !_isView(from);
+  final text = from is Utf8Type || from is BinaryType;
+  bool integer(int bitWidth) =>
+      from is IntegerType && from.signed && from.bitWidth == bitWidth;
+  return switch (to) {
+    BooleanType() =>
+      from is IntegerType ||
+          from is FloatingType && from.bitWidth != 16 ||
+          text,
+    IntegerType() =>
+      from is BooleanType ||
+          from is IntegerType ||
+          from is FloatingType ||
+          from is DecimalType ||
+          text ||
+          to.signed &&
+              to.bitWidth == 32 &&
+              (from is DateType && from.unit == DateUnit.day ||
+                  from is TimeType && _unitScale(from.unit) <= 3) ||
+          to.signed &&
+              to.bitWidth == 64 &&
+              (from is DateType && from.unit == DateUnit.millisecond ||
+                  from is TimeType && _unitScale(from.unit) > 3 ||
+                  from is TimestampType ||
+                  from is DurationType),
+    FloatingType(bitWidth: 16) =>
+      from is IntegerType || from is FloatingType || string || binary,
+    FloatingType() =>
+      from is BooleanType ||
+          from is IntegerType ||
+          from is FloatingType ||
+          from is DecimalType ||
+          text,
+    DecimalType() =>
+      from is IntegerType ||
+          from is FloatingType && from.bitWidth != 16 ||
+          from is DecimalType ||
+          text,
+    Utf8Type() =>
+      from is BooleanType ||
+          from is IntegerType ||
+          from is FloatingType ||
+          from is DecimalType ||
+          text ||
+          from is FixedSizeBinaryType ||
+          from is DateType ||
+          from is TimeType ||
+          from is TimestampType ||
+          from is DurationType,
+    BinaryType() || FixedSizeBinaryType() =>
+      text || from is FixedSizeBinaryType,
+    DateType() =>
+      integer(to.unit == DateUnit.day ? 32 : 64) ||
+          string ||
+          from is DateType ||
+          from is TimestampType,
+    TimeType() =>
+      integer(_unitScale(to.unit) <= 3 ? 32 : 64) ||
+          from is TimeType ||
+          from is TimestampType,
+    TimestampType() =>
+      integer(64) || string || from is DateType || from is TimestampType,
+    DurationType() => integer(64) || from is DurationType,
+    ListType(view: false, :final field) =>
+      from is ListType ||
+          from is FixedSizeListType ||
+          from is MapType &&
+              field.type is StructType &&
+              _castSupported(_mapEntries(from), field.type),
+    ListType(view: true, :final offsetWidth) =>
+      from is ListType && from.view && from.offsetWidth == offsetWidth,
+    FixedSizeListType() => from is ListType || from is FixedSizeListType,
+    StructType() => from is StructType,
+    MapType() => from is MapType,
+    DictionaryType(:final valueType) =>
+      (string || binary || from is IntegerType) &&
+          _castSupported(from, valueType),
+    _ => false,
+  };
+}
+
 Array _castArray(Array source, DataType target, {bool safe = true}) {
   try {
     if (source.type == target) return source;
     final from = source.type;
+    _checkCast(from, target);
     if (from is ExtensionType) {
       final storage = Array._(
         from.storageType,
@@ -42,6 +223,19 @@ Array _castArray(Array source, DataType target, {bool safe = true}) {
         converted.dictionary,
         converted,
       );
+    }
+    if (from is MapType && target is ListType && !target.view) {
+      // A map is physically a list of key/value structs.
+      final entries = Array._(
+        ListType(Field(from.entriesName, _mapEntries(from), nullable: false)),
+        source.length,
+        source.offset,
+        source._physicalBuffers,
+        source.children,
+        null,
+        source,
+      );
+      return _castArray(entries, target, safe: safe);
     }
     if (from is ListType && target is ListType && !from.view && !target.view) {
       final start = source._offsetAt(source.offset);
@@ -98,21 +292,18 @@ Array _castArray(Array source, DataType target, {bool safe = true}) {
     }
     if (from is StructType && target is StructType) {
       final children = <Array>[];
-      for (final field in target.fields) {
-        final index = from.fields.indexWhere(
-          (candidate) => candidate.name == field.name,
-        );
-        if (index < 0) {
-          throw UnsupportedError(
-            'Struct cast cannot introduce field ${field.name}',
-          );
-        }
+      final sources = _structFieldSources(from, target);
+      for (var i = 0; i < target.fields.length; i++) {
+        final field = target.fields[i];
+        final index = sources[i];
         children.add(
-          _castArray(
-            source.children[index].slice(source.offset, source.length),
-            field.type,
-            safe: safe,
-          ),
+          index == null
+              ? array(List<Object?>.filled(source.length, null), type: field.type)
+              : _castArray(
+                  source.children[index].slice(source.offset, source.length),
+                  field.type,
+                  safe: safe,
+                ),
         );
       }
       final result = Array._(
@@ -126,6 +317,9 @@ Array _castArray(Array source, DataType target, {bool safe = true}) {
       );
       result._validate();
       return result;
+    }
+    if (target is NullType) {
+      return Array._(target, source.length, 0, const [], const [], null);
     }
     // Dictionary construction consumes decoded values, never physical indices.
     if (target is DictionaryType) {
@@ -239,29 +433,43 @@ _Value? _castRaw(
     if (target is IntegerType) {
       return _nativeRaw(raw.value, target, safe: safe, casting: true);
     }
-    if (source is TimeType && target is TimestampType ||
-        source is DurationType && target is TimestampType ||
-        source is TimestampType && target is DurationType) {
-      throw UnsupportedError('Unsupported cast from $source to $target');
-    }
-    final temporal = switch (source) {
-      DateType t => TemporalValue(
-        raw.value,
-        TimeUnit.millisecond,
-        kind: 'date',
-        dateUnit: t.unit,
-      ),
-      TimestampType t => TemporalValue(
-        raw.value,
-        t.unit,
-        kind: 'timestamp',
-        timeZone: t.timeZone,
-      ),
-      TimeType t => TemporalValue(raw.value, t.unit, kind: 'time'),
-      DurationType t => TemporalValue(raw.value, t.unit, kind: 'duration'),
-      _ => throw UnsupportedError('Invalid temporal source $source'),
+    final result = _castTemporal(raw.value, source, target, safe);
+    if (result != null) return result;
+    throw ArrowNotImplementedError('Unsupported cast from $source to $target');
+  }
+  if (raw is _BinaryValue &&
+      (target is IntegerType ||
+          target is FloatingType ||
+          target is DecimalType)) {
+    // Arrow parses binary as text for numeric targets.
+    return _nativeRaw(
+      utf8.decode(raw.bytes),
+      target,
+      safe: safe,
+      casting: true,
+    );
+  }
+  if ((raw is _StringValue || raw is _BinaryValue) &&
+      (target is BooleanType || target is DateType || target is TimestampType)) {
+    final text = raw is _StringValue
+        ? raw.value
+        : utf8.decode((raw as _BinaryValue).bytes);
+    return switch (target) {
+      BooleanType() => _parseBoolean(text),
+      DateType() => _parseDate(text, target),
+      TimestampType() => _parseTimestamp(text, target),
+      _ => throw StateError('unreachable'),
     };
-    return _nativeRaw(temporal, target, safe: safe, casting: true);
+  }
+  if (safe &&
+      raw is _IntegerValue &&
+      source is IntegerType &&
+      source.bitWidth <= 32 &&
+      target is FloatingType &&
+      target.bitWidth == 16 &&
+      raw.value.abs() > BigInt.one << 24) {
+    // Arrow bounds 8- to 32-bit integers by float32's exact range here.
+    throw ArrowInvalid('Integer ${raw.value} is not exactly representable');
   }
   if (raw is _FloatingValue && target is Utf8Type) {
     return _StringValue(_formatFloat(raw));
@@ -321,23 +529,22 @@ _Value? _castRaw(
   }
   if (raw is _StructValue && source is StructType && target is StructType) {
     final result = <_StructEntry>[];
-    for (final field in target.fields) {
-      final index = source.fields.indexWhere((f) => f.name == field.name);
-      if (index < 0) {
-        throw UnsupportedError(
-          'Struct cast cannot introduce field ${field.name}',
-        );
-      }
+    final sources = _structFieldSources(source, target);
+    for (var i = 0; i < target.fields.length; i++) {
+      final field = target.fields[i];
+      final index = sources[i];
       result.add(
         _StructEntry(
           field.name,
-          _castRaw(
-            raw.fields[index].value,
-            source.fields[index].type,
-            field.type,
-            safe,
-            dictionary,
-          ),
+          index == null
+              ? null
+              : _castRaw(
+                  raw.fields[index].value,
+                  source.fields[index].type,
+                  field.type,
+                  safe,
+                  dictionary,
+                ),
         ),
       );
     }
@@ -408,7 +615,12 @@ _Value? _nativeRaw(
     if (_isHostInteger(value)) {
       n = _conversionInteger(value);
     } else if (value is double) {
-      if (!value.isFinite || (safe && value.truncateToDouble() != value)) {
+      // Construction truncates toward zero like PyArrow's builder; a cast
+      // with safe=true rejects a fractional part.
+      if (!value.isFinite) {
+        throw ArrowInvalid('Float $value cannot be converted to $type');
+      }
+      if (casting && safe && value.truncateToDouble() != value) {
         throw ArgumentError('Float cannot be represented as integer');
       }
       n = BigInt.from(value);
@@ -416,8 +628,8 @@ _Value? _nativeRaw(
       n = value ? BigInt.one : BigInt.zero;
     } else if (casting && value is String) {
       n = _parseIntegerText(value, type);
-    } else if (casting && value is DecimalValue) {
-      n = _rescale(value.unscaled, value.scale, 0, safe);
+    } else if (value is DecimalValue) {
+      n = _rescale(value.unscaled, value.scale, 0, casting && safe);
     } else if (casting && value is TemporalValue) {
       n = value.counter;
     } else if (value is bool) {
@@ -438,6 +650,12 @@ _Value? _nativeRaw(
     return _IntegerValue(n);
   }
   if (type is FloatingType) {
+    if (casting && value is DecimalValue) {
+      final n = _decimalToFloat(value.unscaled, value.scale, type.bitWidth);
+      return type.bitWidth == 64
+          ? _FloatingValue.float64(n)
+          : _FloatingValue.float32(n);
+    }
     double n;
     if (value is num) {
       n = value.toDouble();
@@ -445,26 +663,26 @@ _Value? _nativeRaw(
       n = value.toDouble();
     } else if (casting && value is String) {
       n = _parseFloatText(value, type);
-    } else if (casting && value is bool) {
+    } else if (value is bool) {
       n = value ? 1 : 0;
-    } else if (casting && value is DecimalValue) {
-      n = value.unscaled.toDouble() / _pow10(value.scale);
     } else {
       throw ArgumentError('Cannot convert $value to float');
     }
     final integral = _isHostInteger(value);
+    if (!casting &&
+        integral &&
+        (_conversionInteger(value) < _minInt ||
+            _conversionInteger(value) > _maxInt)) {
+      throw ArrowInvalid('Integer $value does not fit int64');
+    }
     if ((safe || !casting) &&
         integral &&
         (!n.isFinite || BigInt.from(n) != _conversionInteger(value))) {
       throw ArgumentError('Integer is not exactly representable as float');
     }
     if ((safe || !casting) && integral) {
-      final significantBits = type.bitWidth == 64
-          ? 53
-          : type.bitWidth == 32
-          ? 24
-          : 11;
-      final bound = BigInt.one << significantBits;
+      // Arrow checks float16 against the float64 integer range.
+      final bound = BigInt.one << (type.bitWidth == 32 ? 24 : 53);
       if (_conversionInteger(value).abs() > bound) {
         throw ArgumentError(
           'Integer outside exactly representable floating range',
@@ -477,7 +695,7 @@ _Value? _nativeRaw(
   }
   if (type is Utf8Type) {
     if (value is String) return _StringValue(value);
-    if (casting && value is Uint8List) return _StringValue(utf8.decode(value));
+    if (value is Uint8List) return _StringValue(utf8.decode(value));
     if (casting && value is DecimalValue) {
       return _StringValue(_decimalText(value.unscaled, value.scale));
     }
@@ -503,16 +721,20 @@ _Value? _nativeRaw(
   if (type is MapType) {
     final Iterable<(Object?, Object?)> pairs = switch (value) {
       Map() => value.entries.map((e) => (e.key, e.value)),
-      List() => value.map(
+      List() when value is! Uint8List => value.map(
         (entry) => switch (entry) {
           (Object? key, Object? item) => (key, item),
           MapEntry(:final key, :final value) => (key, value),
           List(length: 2) => (entry[0], entry[1]),
+          _ when !casting => throw ArrowTypeError(
+            'Map entries must be (key, value) records, MapEntry, or pairs',
+          ),
           _ => throw ArgumentError(
             'Map entries must be (key, value) records, MapEntry, or pairs',
           ),
         },
       ),
+      _ when !casting => throw ArrowTypeError('Cannot convert $value to $type'),
       _ => throw ArgumentError('Expected map or list of entries'),
     };
     return _MapValue([
@@ -539,7 +761,21 @@ _Value? _nativeRaw(
           IntervalValue.monthDayNano(months, days, nanoseconds),
         );
       }
+      if (value is Duration) {
+        // Python's timedelta split: whole days and the remaining nanoseconds.
+        final micros = BigInt.from(value.inMicroseconds);
+        final day = BigInt.from(Duration.microsecondsPerDay);
+        final days = _floorDivide(micros, day);
+        return _IntervalValue(
+          IntervalValue.monthDayNano(
+            0,
+            days.toInt(),
+            (micros - days * day) * BigInt.from(1000),
+          ),
+        );
+      }
     }
+    if (!casting) throw ArrowTypeError('Cannot convert $value to $type');
     throw ArgumentError('Cannot convert $value to $type');
   }
   if (type is RunEndEncodedType) {
@@ -558,10 +794,30 @@ _Value? _nativeRaw(
   if (type is DecimalType) {
     BigInt unscaled;
     if (value is DecimalValue) {
-      unscaled = _rescale(value.unscaled, value.scale, type.scale, safe);
+      // Construction never drops digits, even with safe=false.
+      unscaled = _rescale(
+        value.unscaled,
+        value.scale,
+        type.scale,
+        safe || !casting,
+      );
     } else if (value is int || value is BigInt) {
-      unscaled = _rescale(_conversionInteger(value), 0, type.scale, safe);
-    } else if (casting && (value is String || value is double)) {
+      unscaled = _rescale(_conversionInteger(value), 0, type.scale, true);
+    } else if (casting && value is double) {
+      // Arrow rounds the exact binary value half to even; safe=false turns
+      // NaN, infinities and overflow into zero instead of failing.
+      final rounded = value.isFinite
+          ? _roundDoubleToScale(value, type.scale)
+          : null;
+      if (rounded == null ||
+          rounded.abs().toString().length > type.precision) {
+        if (safe) {
+          throw ArrowInvalid('Cannot convert $value to $type without overflow');
+        }
+        return _DecimalValue(BigInt.zero);
+      }
+      unscaled = rounded;
+    } else if (casting && value is String) {
       final text = value.toString();
       final match = RegExp(r'^([+-]?)(\d+)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$')
           .firstMatch(text);
@@ -600,6 +856,14 @@ _Value? _nativeRaw(
     BigInt n;
     if (value is int || value is BigInt) {
       n = _conversionInteger(value);
+    } else if (!casting && value is double) {
+      // The builder truncates a float to an integer counter.
+      if (!value.isFinite) {
+        throw ArrowInvalid('Float $value cannot be converted to $type');
+      }
+      n = BigInt.from(value);
+    } else if (!casting && value is DecimalValue) {
+      n = _rescale(value.unscaled, value.scale, 0, false);
     } else if (type is DateType &&
         (value is DateTime ||
             value is TemporalValue && value.kind == 'timestamp')) {
@@ -617,11 +881,14 @@ _Value? _nativeRaw(
         );
       } else {
         final timestamp = value as TemporalValue;
-        final perSecond = BigInt.from(10).pow(_unitScale(timestamp.unit));
-        final local =
-            timestamp.counter +
-            BigInt.from(_zoneOffsetSeconds(timestamp.timeZone)) * perSecond;
-        days = _floorDivide(local, BigInt.from(86400) * perSecond);
+        final unit = TimestampType(
+          timestamp.unit,
+          timeZone: timestamp.timeZone,
+        );
+        days = _floorDivide(
+          _localCounter(timestamp.counter, unit),
+          _secondsPerDay * _perSecond(timestamp.unit),
+        );
       }
       n = type.unit == DateUnit.day
           ? days
@@ -655,6 +922,12 @@ _Value? _nativeRaw(
           throw ArgumentError('Date conversion loses time of day');
         }
         n = micros ~/ day;
+      } else if (!casting) {
+        // Host DateTime and Duration values are floored to the unit.
+        final target = _unitScale(unit);
+        n = target >= scale
+            ? counter * BigInt.from(10).pow(target - scale)
+            : _floorDivide(counter, BigInt.from(10).pow(scale - target));
       } else {
         n = _rescale(counter, scale, _unitScale(unit), safe);
       }
@@ -700,6 +973,12 @@ _Value? _nativeRaw(
     ]);
   }
   if (type is StructType) {
+    // PyArrow also builds a struct from a sequence of (name, value) pairs.
+    if (!casting && value is List && value.every((e) => e is (String, Object?))) {
+      value = <Object?, Object?>{
+        for (final entry in value.cast<(String, Object?)>()) entry.$1: entry.$2,
+      };
+    }
     if (value is! Map) {
       if (!casting) throw ArrowTypeError('Cannot convert $value to $type');
       throw ArgumentError('Expected struct map');
@@ -740,54 +1019,6 @@ BigInt _floorDivide(BigInt a, BigInt b) {
   final quotient = a ~/ b;
   return a.remainder(b) < BigInt.zero ? quotient - BigInt.one : quotient;
 }
-
-/// Time-zone names Arrow resolves to UTC through its tz database.
-const _utcZoneNames = {
-  'UTC', 'Etc/UTC', 'UCT', 'Etc/UCT', 'Universal', 'Etc/Universal', //
-  'Zulu', 'Etc/Zulu', 'GMT', 'Etc/GMT', 'GMT0', 'Etc/GMT0', 'GMT+0',
-  'GMT-0', 'Etc/GMT+0', 'Etc/GMT-0', 'Greenwich', 'Etc/Greenwich',
-};
-
-/// The UTC offset in seconds of a timestamp time zone, decided as Arrow's
-/// `LocateZone` does wherever no time zone database is needed: an empty zone
-/// and UTC-equivalent names are UTC; a zone starting with `+`/`-` must be
-/// `±HH:MM` (6 characters, falling back to `±HHMM` on its first five, as
-/// Arrow does) or `±HHMM`, with hours below 24 and minutes below 60, else
-/// [ArrowInvalid]. Names with characters no IANA zone uses are
-/// [ArrowInvalid]; other names need a time zone database, which this
-/// pure-Dart library does not ship, and raise [UnsupportedError].
-int _zoneOffsetSeconds(String? zone) {
-  if (zone == null || zone.isEmpty || _utcZoneNames.contains(zone)) return 0;
-  if (zone.startsWith('+') || zone.startsWith('-')) {
-    final match =
-        (zone.length == 6
-            ? _zoneHoursColonMinutes.matchAsPrefix(zone)
-            : null) ??
-        (zone.length == 5 || zone.length == 6
-            ? _zoneHoursMinutes.matchAsPrefix(zone)
-            : null);
-    final hours = match == null ? 24 : int.parse(match[1]!);
-    final minutes = match == null ? 60 : int.parse(match[2]!);
-    if (hours > 23 || minutes > 59) {
-      throw ArrowInvalid("Cannot locate or parse timezone '$zone'");
-    }
-    final seconds = hours * 3600 + minutes * 60;
-    return zone.startsWith('-') ? -seconds : seconds;
-  }
-  if (!_zoneNameText.hasMatch(zone)) {
-    throw ArrowInvalid("Cannot locate or parse timezone '$zone'");
-  }
-  throw UnsupportedError(
-    'Time zone "$zone" requires a time zone database, which is not '
-    'available; only UTC and fixed ±HH:MM offsets are supported',
-  );
-}
-
-final _zoneHoursColonMinutes = RegExp(r'[+-](\d\d):(\d\d)$');
-final _zoneHoursMinutes = RegExp(r'[+-](\d\d)(\d\d)');
-
-/// Characters IANA time zone names are made of.
-final _zoneNameText = RegExp(r'^[A-Za-z0-9/_+-]+$');
 
 final _hexIntegerText = RegExp(r'^0[xX]([0-9a-fA-F]+)$');
 final _signedIntegerText = RegExp(r'^-?[0-9]+$');
@@ -969,12 +1200,86 @@ String _formatFloat(_FloatingValue raw) {
   }
 }
 
-double _pow10(int exponent) {
-  var result = 1.0;
-  for (var i = 0; i < exponent.abs(); i++) {
-    result *= 10;
+/// The exact binary value of finite [value] times 10^[scale], rounded half
+/// to even.
+BigInt _roundDoubleToScale(double value, int scale) {
+  final data = ByteData(8)..setFloat64(0, value);
+  final high = data.getUint32(0);
+  final exponentBits = (high >> 20) & 0x7ff;
+  var mantissa =
+      (BigInt.from(high & 0xfffff) << 32) | BigInt.from(data.getUint32(4));
+  if (exponentBits != 0) mantissa |= BigInt.one << 52;
+  final exponent = (exponentBits == 0 ? 1 : exponentBits) - 1075;
+  var numerator = mantissa;
+  var denominator = BigInt.one;
+  if (exponent >= 0) {
+    numerator <<= exponent;
+  } else {
+    denominator <<= -exponent;
   }
-  return exponent < 0 ? 1 / result : result;
+  final power = BigInt.from(10).pow(scale.abs());
+  if (scale >= 0) {
+    numerator *= power;
+  } else {
+    denominator *= power;
+  }
+  var quotient = numerator ~/ denominator;
+  final twice = (numerator - quotient * denominator) * BigInt.two;
+  if (twice > denominator || twice == denominator && quotient.isOdd) {
+    quotient += BigInt.one;
+  }
+  return value.isNegative ? -quotient : quotient;
+}
+
+/// Arrow's decimal-to-float conversion, reproduced operation by operation
+/// in the target precision: the unscaled integer (built from 64-bit words)
+/// times a tabulated power of ten, splitting off the whole part first when
+/// the unscaled value exceeds the target's exactly representable integers.
+/// The result is a double holding a float32 value for [bitWidth] 32.
+double _decimalToFloat(BigInt unscaled, int scale, int bitWidth) {
+  if (unscaled.isNegative) return -_decimalToFloat(-unscaled, scale, bitWidth);
+  final single = bitWidth == 32;
+  final scratch = Float32List(1);
+  double round(double x) => single ? (scratch..[0] = x)[0] : x;
+  double integer(BigInt value) {
+    final words = <BigInt>[];
+    for (var v = value; v > BigInt.zero; v >>= 64) {
+      words.add(v.toUnsigned(64));
+    }
+    var x = 0.0;
+    for (final word in words.reversed) {
+      final part = single ? _bigToFloat32(word) : word.toDouble();
+      x = round(x * 18446744073709551616.0 + part);
+    }
+    return x;
+  }
+
+  double power(int exponent) => round(
+    exponent.abs() <= 38
+        ? double.parse('1e$exponent')
+        : math.pow(10, exponent).toDouble(),
+  );
+  double noSplit(BigInt value, int scale) =>
+      round(integer(value) * power(-scale));
+  if (scale <= 0 || unscaled <= BigInt.one << (single ? 24 : 53)) {
+    return noSplit(unscaled, scale);
+  }
+  final factor = BigInt.from(10).pow(scale);
+  return round(
+    noSplit(unscaled ~/ factor, 0) +
+        noSplit(unscaled.remainder(factor), scale),
+  );
+}
+
+/// The nearest float32 (ties to even) to a nonnegative integer.
+double _bigToFloat32(BigInt value) {
+  final shift = value.bitLength - 24;
+  if (shift <= 0) return value.toDouble();
+  var top = value >> shift;
+  final rest = value - (top << shift);
+  final half = BigInt.one << (shift - 1);
+  if (rest > half || rest == half && top.isOdd) top += BigInt.one;
+  return top.toDouble() * math.pow(2, shift).toDouble();
 }
 
 int _half(double value, [ByteData? scratch]) {
