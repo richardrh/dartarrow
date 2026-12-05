@@ -26,22 +26,6 @@ final class Field {
       nullable == other.nullable &&
       (!checkMetadata || _metadataEquals(metadata, other.metadata));
 
-  /// The fields this field expands to: a struct field yields its children
-  /// named `parent.child`, nullable when either is; any other field itself.
-  List<Field> flatten() {
-    final t = type;
-    if (t is! StructType) return [this];
-    return [
-      for (final child in t.fields)
-        Field(
-          '$name.${child.name}',
-          child.type,
-          nullable: child.nullable || nullable,
-          metadata: child.metadata,
-        ),
-    ];
-  }
-
   @override
   bool operator ==(Object other) => other is Field && equals(other);
   @override

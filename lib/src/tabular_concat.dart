@@ -407,7 +407,7 @@ DataType? _mergeNested(DataType left, DataType right, _MergeOptions options) {
   Field mergeChild(Field a, Field b) =>
       _mergeFields(a, b.withName(a.name), options);
   if (left is FixedSizeListType && right is FixedSizeListType) {
-    final value = mergeChild(left.field, right.field);
+    final value = mergeChild(left.valueField, right.valueField);
     return left.size == right.size
         ? FixedSizeListType(value, left.size)
         : ListType(value);
@@ -464,7 +464,7 @@ DataType? _mergeNested(DataType left, DataType right, _MergeOptions options) {
 }
 
 Field _listField(DataType t) =>
-    t is ListType ? t.field : (t as FixedSizeListType).field;
+    t is ListType ? t.valueField : (t as FixedSizeListType).valueField;
 
 bool _sameListKind(DataType a, DataType b) => a is ListType && b is ListType
     ? a.offsetWidth == b.offsetWidth && a.view == b.view

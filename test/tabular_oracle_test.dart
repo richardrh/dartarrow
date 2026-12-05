@@ -33,11 +33,11 @@ String tstr(pa.DataType t) => switch (t) {
     'timestamp[${_unit(unit)},${timeZone ?? ''}]',
   pa.TimeType(:final unit) => 'time${unit.index < 2 ? 32 : 64}[${_unit(unit)}]',
   pa.DurationType(:final unit) => 'duration[${_unit(unit)}]',
-  pa.ListType(:final field, :final offsetWidth, view: false) =>
+  pa.ListType(:final valueField, :final offsetWidth, view: false) =>
     '${offsetWidth == pa.OffsetWidth.large ? 'large_list' : 'list'}'
-        '<${fstr(field)}>',
-  pa.FixedSizeListType(:final field, :final size) =>
-    'fixed_size_list[$size]<${fstr(field)}>',
+        '<${fstr(valueField)}>',
+  pa.FixedSizeListType(:final valueField, :final size) =>
+    'fixed_size_list[$size]<${fstr(valueField)}>',
   pa.MapType(:final keyField, :final valueField, :final keysSorted) =>
     'map<${fstr(keyField)},${fstr(valueField)},${keysSorted ? 1 : 0}>',
   pa.StructType(:final fields) => 'struct<${fields.map(fstr).join(',')}>',
