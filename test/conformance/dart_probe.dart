@@ -145,8 +145,8 @@ Object? oracle(Object? raw, DataType type, {Array? context}) {
       return Uint8List.fromList((v['value'] as List).cast<int>());
     case 'list':
       final child = type is ListType
-          ? type.field.type
-          : (type as FixedSizeListType).field.type;
+          ? type.valueField.type
+          : (type as FixedSizeListType).valueField.type;
       return [
         for (final x in v['values'] as List)
           oracle(x, child, context: context?.children.single),

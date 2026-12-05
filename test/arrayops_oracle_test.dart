@@ -887,6 +887,12 @@ Map<String, Object? Function()> cases() {
 
   final diffs = <String, (pa.Array Function(), pa.Array Function())>{
     'equal': (() => pa.array([1, null]), () => pa.array([1, null])),
+    'types': (
+      () => pa.array([1]),
+      () => pa.array([
+        [1],
+      ], type: pa.listType(pa.int32())),
+    ),
     'float': (
       () => pa.array([
         1.5,
@@ -1282,8 +1288,9 @@ Object? pyValue(Object? value, pa.DataType type) {
     case pa.StructType(:final fields):
       final map = value as Map;
       return {for (final f in fields) f.name: pyValue(map[f.name], f.type)};
-    case pa.ListType(:final field) || pa.FixedSizeListType(:final field):
-      return [for (final v in value as List) pyValue(v, field.type)];
+    case pa.ListType(:final valueField) ||
+        pa.FixedSizeListType(:final valueField):
+      return [for (final v in value as List) pyValue(v, valueField.type)];
     case pa.MapType(:final keyField, :final valueField):
       return [
         for (final (k, v) in (value as List).cast<(Object?, Object?)>())

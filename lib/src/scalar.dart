@@ -148,6 +148,9 @@ class Scalar {
       if (dictionary == null) throw ArgumentError.notNull('dictionary');
       return DictionaryScalar._(type, value, dictionary);
     }
+    if (type is ExtensionType) {
+      return ExtensionScalar._(type, value, dictionary, source, index);
+    }
     return Scalar._(type, value, dictionary, source, index);
   }
 
@@ -263,8 +266,8 @@ class Scalar {
     if (raw is _ListValue && right is _ListValue) {
       if (raw.values.length != right.values.length) return false;
       final childType = type is ListType
-          ? (type as ListType).field.type
-          : (type as FixedSizeListType).field.type;
+          ? (type as ListType).valueField.type
+          : (type as FixedSizeListType).valueField.type;
       for (var i = 0; i < raw.values.length; i++) {
         if (!_child(
           childType,
@@ -395,8 +398,8 @@ class Scalar {
     if (raw is _TemporalValue) return _nativeInteger(raw.value);
     if (raw is _ListValue) {
       final childType = switch (type) {
-        ListType(:final field) => field.type,
-        FixedSizeListType(:final field) => field.type,
+        ListType(valueField: final field) => field.type,
+        FixedSizeListType(valueField: final field) => field.type,
         _ => throw StateError('List value requires a list datatype'),
       };
       return List<Object?>.unmodifiable([
@@ -415,15 +418,6 @@ class Scalar {
             struct: true,
           ).value,
       });
-    }
-    if (raw is _ExtensionValue) {
-      return Scalar._fromRaw(
-        (type as ExtensionType).storageType,
-        raw.storage,
-        dictionary: _dictionary,
-        source: _source,
-        index: _index,
-      ).value;
     }
     return asDart();
   }
@@ -451,8 +445,8 @@ class Scalar {
     if (raw is _TemporalValue) return _temporal(type, raw.value);
     if (raw is _ListValue) {
       final childType = switch (type) {
-        ListType(:final field) => field.type,
-        FixedSizeListType(:final field) => field.type,
+        ListType(valueField: final field) => field.type,
+        FixedSizeListType(valueField: final field) => field.type,
         _ => throw StateError('List value requires a list datatype'),
       };
       return List<Object?>.unmodifiable([
@@ -472,17 +466,12 @@ class Scalar {
           ).asDart(),
       });
     }
-    if (raw is _ExtensionValue) {
-      return Scalar._fromRaw(
-        (type as ExtensionType).storageType,
-        raw.storage,
-        dictionary: _dictionary,
-        source: _source,
-        index: _index,
-      ).asDart();
-    }
     throw StateError('Unsupported scalar encoding for $type');
   }
+
+  /// PyArrow's `str(scalar)`: `str()` of its Python value.
+  @override
+  String toString() => _formatScalar(this);
 }
 
 /// Dictionary encoding retains a typed index and decodes through [dictionary].
@@ -526,8 +515,8 @@ int _logicalScalarHash(Scalar scalar) {
   if (raw is _ListValue) {
     final type = scalar.type;
     final childType = type is ListType
-        ? type.field.type
-        : (type as FixedSizeListType).field.type;
+        ? type.valueField.type
+        : (type as FixedSizeListType).valueField.type;
     return Object.hashAll(
       Iterable.generate(
         raw.values.length,

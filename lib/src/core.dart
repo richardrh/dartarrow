@@ -5,6 +5,8 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:libcompress/libcompress.dart' as libcompress;
+
 import 'ipc_compression_vm.dart'
     if (dart.library.js_interop) 'ipc_compression_web.dart'
     as ipc_compression;
@@ -13,11 +15,15 @@ part 'array.dart';
 part 'array_extended.dart';
 part 'batch.dart';
 part 'buffer.dart';
+part 'byte_size.dart';
 part 'chunked_array.dart';
 part 'diff.dart';
 part 'codec.dart';
+part 'compression_codec.dart';
 part 'conversion.dart';
+part 'extension.dart';
 part 'factories.dart';
+part 'format.dart';
 part 'ipc.dart';
 part 'ipc_body.dart';
 part 'ipc_compression.dart';
@@ -31,6 +37,8 @@ part 'scalar.dart';
 part 'schema.dart';
 part 'typed_arrays.dart';
 part 'table.dart';
+part 'tabular.dart';
+part 'tabular_concat.dart';
 part 'type.dart';
 part 'type_factories.dart';
 part 'value.dart';

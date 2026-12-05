@@ -393,7 +393,7 @@ ListType _checkListType(
     final kind = '${large ? 'large ' : ''}list${view ? ' view' : ''}';
     throw ArrowTypeError('Expected $kind type, got $type');
   }
-  if (type.field.type != child.type) {
+  if (type.valueField.type != child.type) {
     throw ArrowTypeError('Mismatching list value type');
   }
   return type;
@@ -473,7 +473,7 @@ Array _fixedSizeListFromArrays(
     if (type is! FixedSizeListType) {
       throw ArrowTypeError('Expected fixed size list type, got $type');
     }
-    if (type.field.type != child.type) {
+    if (type.valueField.type != child.type) {
       throw ArrowTypeError('Mismatching list value type');
     }
     listType = type;

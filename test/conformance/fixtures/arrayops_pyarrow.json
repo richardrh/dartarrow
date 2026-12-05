@@ -40768,6 +40768,12 @@
   },
   {
    "expected": {
+    "ok": "# Array types differed: int64 vs list<item: int32>\n"
+   },
+   "id": "diff/types"
+  },
+  {
+   "expected": {
     "ok": "\n@@ -0, +0 @@\n-1.5\n-1e+20\n-0.333333\n-nan\n-inf\n--0\n-1.23457e+08\n-1e-05\n--2.5e-07\n+2\n"
    },
    "id": "diff/float"

@@ -224,8 +224,8 @@ _DiffFormat? _diffFormatter(DataType type) {
         final v = (_physicalValue(a, i) as _TemporalValue).value;
         final days = unit == DateUnit.day
             ? v.toInt()
-            : _floorDiv(v, BigInt.from(86400000)).toInt();
-        out.write(_civilDate(days));
+            : _diffFloorDiv(v, BigInt.from(86400000)).toInt();
+        out.write(_diffCivilDate(days));
       };
     case TimeType(:final unit):
       return (a, i, out) => out.write(
@@ -234,10 +234,10 @@ _DiffFormat? _diffFormatter(DataType type) {
     case TimestampType(:final unit):
       return (a, i, out) {
         final v = (_physicalValue(a, i) as _TemporalValue).value;
-        final perDay = _unitsPerSecond(unit) * BigInt.from(86400);
-        final days = _floorDiv(v, perDay);
+        final perDay = _diffUnitsPerSecond(unit) * BigInt.from(86400);
+        final days = _diffFloorDiv(v, perDay);
         out
-          ..write(_civilDate(days.toInt()))
+          ..write(_diffCivilDate(days.toInt()))
           ..write(' ')
           ..write(_clockTime(v - days * perDay, unit));
       };
@@ -311,34 +311,35 @@ _DiffFormat? _diffFormatter(DataType type) {
   }
 }
 
-BigInt _floorDiv(BigInt a, BigInt b) {
+BigInt _diffFloorDiv(BigInt a, BigInt b) {
   final q = a ~/ b;
   return (a.isNegative != b.isNegative && q * b != a) ? q - BigInt.one : q;
 }
 
-BigInt _unitsPerSecond(TimeUnit unit) => BigInt.from(switch (unit) {
+BigInt _diffUnitsPerSecond(TimeUnit unit) => BigInt.from(switch (unit) {
   TimeUnit.second => 1,
   TimeUnit.millisecond => 1000,
   TimeUnit.microsecond => 1000000,
   TimeUnit.nanosecond => 1000000000,
 });
 
-String _two(int v) => v.toString().padLeft(2, '0');
+String _diffTwo(int v) => v.toString().padLeft(2, '0');
 
 /// `%T` of a non-negative duration in [unit], with sub-second digits.
 String _clockTime(BigInt value, TimeUnit unit) {
-  final perSecond = _unitsPerSecond(unit);
-  final seconds = _floorDiv(value, perSecond);
+  final perSecond = _diffUnitsPerSecond(unit);
+  final seconds = _diffFloorDiv(value, perSecond);
   final fraction = (value - seconds * perSecond).toInt();
   final s = seconds.toInt();
-  final text = '${_two(s ~/ 3600)}:${_two(s % 3600 ~/ 60)}:${_two(s % 60)}';
+  final text =
+      '${_diffTwo(s ~/ 3600)}:${_diffTwo(s % 3600 ~/ 60)}:${_diffTwo(s % 60)}';
   if (unit == TimeUnit.second) return text;
   final digits = perSecond.toString().length - 1;
   return '$text.${fraction.toString().padLeft(digits, '0')}';
 }
 
 /// `%F` of [days] since the Unix epoch (proleptic Gregorian).
-String _civilDate(int days) {
+String _diffCivilDate(int days) {
   final z = days + 719468;
   final era = (z >= 0 ? z : z - 146096) ~/ 146097;
   final doe = z - era * 146097;
@@ -351,7 +352,7 @@ String _civilDate(int days) {
   final year = y < 0
       ? '-${(-y).toString().padLeft(4, '0')}'
       : y.toString().padLeft(4, '0');
-  return '$year-${_two(m)}-${_two(d)}';
+  return '$year-${_diffTwo(m)}-${_diffTwo(d)}';
 }
 
 String _escapeDiff(String value) {

@@ -396,6 +396,7 @@ case('view/map_as_list', lambda: M().view(pa.list_(pa.struct([
 # diff.
 DIFFS = {
     'equal': (lambda: pa.array([1, None]), lambda: pa.array([1, None])),
+    'types': (lambda: pa.array([1]), lambda: pa.array([[1]], pa.list_(pa.int32()))),
     'float': (lambda: pa.array([1.5, 1e20, 1 / 3, NAN, math.inf, -0.0, 123456789.0, 1e-5, -2.5e-7]),
               lambda: pa.array([2.0])),
     'nan': (lambda: pa.array([NAN]), lambda: pa.array([NAN])),
