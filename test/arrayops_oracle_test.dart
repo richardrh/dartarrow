@@ -31,7 +31,8 @@ pa.IntervalValue mdn(int m, int d, int n) =>
     pa.IntervalValue.monthDayNano(m, d, n);
 
 pa.Array i64() => pa.array([3, null, 1, 2, 1]);
-pa.Array f64() => pa.array([0.0, -0.0, nan, null, nan, 1.0]);
+pa.Array f64() =>
+    pa.array([0.0, -0.0, nan, null, nan, 1.0], type: pa.float64());
 pa.Array b() => pa.array([true, null, false, true]);
 pa.Array s() => pa.array(['b', null, 'a', 'b']);
 pa.Array ls() => pa.array(['b', null, 'a', 'b'], type: pa.largeString());
@@ -100,7 +101,8 @@ pa.Array interval() => pa.array([
   mdn(0, 0, 1),
   mdn(1, 2, 3),
 ], type: pa.monthDayNanoInterval());
-pa.Array f16() => pa.array([1.0, null, 0.5, 1.0]).cast(pa.float16());
+pa.Array f16() =>
+    pa.array([1.0, null, 0.5, 1.0], type: pa.float64()).cast(pa.float16());
 pa.ChunkedArray c() => pa.chunkedArray([
   [3, null],
   <int>[],
@@ -201,7 +203,10 @@ Map<String, Object? Function()> cases() {
     'take/uint8_indices',
     () => i64().take(pa.array([0, 1], type: pa.uint8())),
   );
-  add('take/float_indices', () => i64().take(pa.array([0.0])));
+  add(
+    'take/float_indices',
+    () => i64().take(pa.array([0.0], type: pa.float64())),
+  );
   add(
     'take/null_indices_array',
     () => i64().take(pa.array([null, 4], type: pa.int32())),
@@ -378,7 +383,7 @@ Map<String, Object? Function()> cases() {
     () => pa.chunkedArray([
       [1.0],
       [nan, null],
-    ]).isNan(),
+    ], type: pa.float64()).isNan(),
   );
   add('chunked/flatten_struct', () => cs().flatten());
   add(
@@ -766,7 +771,10 @@ Map<String, Object? Function()> cases() {
   );
   add(
     'from_dictionary/float_indices',
-    () => pa.Array.fromDictionary(pa.array([0.0]), ['a', 'b']),
+    () => pa.Array.fromDictionary(pa.array([0.0], type: pa.float64()), [
+      'a',
+      'b',
+    ]),
   );
   add(
     'from_dictionary/ordered',
@@ -890,8 +898,8 @@ Map<String, Object? Function()> cases() {
         123456789.0,
         1e-5,
         -2.5e-7,
-      ]),
-      () => pa.array([2.0]),
+      ], type: pa.float64()),
+      () => pa.array([2.0], type: pa.float64()),
     ),
     'nan': (() => pa.array([nan]), () => pa.array([nan])),
     'string': (
