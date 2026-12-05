@@ -13,6 +13,8 @@ export 'src/core.dart'
     show
         ArrowInvalid,
         ArrowTypeError,
+        nulls,
+        repeat,
         Array,
         concatArrays,
         RecordBatch,

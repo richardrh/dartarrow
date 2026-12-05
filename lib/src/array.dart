@@ -50,46 +50,89 @@ final class Array {
     return _encode(type, values, dictionary);
   }
 
+  /// Dictionary array from integer [indices] and [dictionary] (Arrays or
+  /// iterables), as PyArrow `DictionaryArray.from_arrays`. [mask] (`true` =
+  /// null) is only accepted with iterable indices. Indices are always
+  /// bounds-checked; [safe] is accepted for PyArrow parity.
   factory Array.fromDictionary(
-    Array indices,
-    Array dictionary, {
+    Object indices,
+    Object dictionary, {
+    Object? mask,
     bool ordered = false,
-  }) {
-    if (indices.type is! IntegerType ||
-        (indices.type as IntegerType).bitWidth > 64) {
-      throw ArgumentError('Dictionary indices must be standard integer arrays');
-    }
-    return Array._fromRaw(
-      DictionaryType(indices.type, dictionary.type, ordered: ordered),
-      [
-        for (final value in indices._rawValues)
-          value == null
-              ? null
-              : _DictionaryIndexValue((value as _IntegerValue).value),
-      ],
-      dictionary: dictionary,
-    );
-  }
+    bool safe = true,
+  }) => _dictionaryFromArrays(indices, dictionary, mask, ordered);
 
   /// Builds a run-end encoded array from non-null, strictly increasing
   /// [runEnds] (int16, int32 or int64) and one [values] slot per run, as
-  /// PyArrow's `RunEndEncodedArray.from_arrays`. Children are shared.
-  factory Array.fromRunEnds(Array runEnds, Array values) {
-    final type = RunEndEncodedType(
-      Field('run_ends', runEnds.type, nullable: false),
-      Field('values', values.type),
-    );
-    if (runEnds.nullCount != 0) throw ArgumentError('Null run end');
-    final length = runEnds.length == 0
-        ? 0
-        : _runEndAt(runEnds, runEnds.length - 1, _runEndWidth(type));
-    return Array.fromBuffers(
-      type,
-      length,
-      const [null],
-      children: [runEnds, values],
-    );
-  }
+  /// PyArrow's `RunEndEncodedArray.from_arrays`. Children are shared; an
+  /// explicit run-end encoded [type] converts both inputs.
+  factory Array.fromRunEnds(Object runEnds, Object values, {DataType? type}) =>
+      _reeFromArrays(runEnds, values, type);
+
+  /// List array from int32 [offsets] and [values], as PyArrow
+  /// `ListArray.from_arrays`. Null offsets mark null lists; [mask] (`true` =
+  /// null) is an alternative validity.
+  factory Array.fromListOffsets(
+    Object offsets,
+    Object values, {
+    DataType? type,
+    Object? mask,
+  }) => _listFromOffsets(offsets, values, type, mask, large: false);
+
+  /// Large list array from int64 [offsets], as `LargeListArray.from_arrays`.
+  factory Array.fromLargeListOffsets(
+    Object offsets,
+    Object values, {
+    DataType? type,
+    Object? mask,
+  }) => _listFromOffsets(offsets, values, type, mask, large: true);
+
+  /// List view array, as `ListViewArray.from_arrays`.
+  factory Array.fromListViewOffsets(
+    Object offsets,
+    Object sizes,
+    Object values, {
+    DataType? type,
+    Object? mask,
+  }) => _listViewFromArrays(offsets, sizes, values, type, mask, large: false);
+
+  /// Large list view array, as `LargeListViewArray.from_arrays`.
+  factory Array.fromLargeListViewOffsets(
+    Object offsets,
+    Object sizes,
+    Object values, {
+    DataType? type,
+    Object? mask,
+  }) => _listViewFromArrays(offsets, sizes, values, type, mask, large: true);
+
+  /// Fixed-size list array, as `FixedSizeListArray.from_arrays`; give
+  /// exactly one of [listSize] and [type].
+  factory Array.fromFixedSizeList(
+    Object values, {
+    int? listSize,
+    DataType? type,
+    Object? mask,
+  }) => _fixedSizeListFromArrays(values, listSize, type, mask);
+
+  /// Struct array from child [arrays] and exactly one of [names], [fields]
+  /// or [type], as `StructArray.from_arrays`.
+  factory Array.fromStructArrays(
+    List<Object> arrays, {
+    List<String>? names,
+    List<Field>? fields,
+    Object? mask,
+    DataType? type,
+  }) => _structFromArrays(arrays, names, fields, mask, type);
+
+  /// Map array from int32 [offsets], [keys] and [items], as
+  /// `MapArray.from_arrays`.
+  factory Array.fromMapOffsets(
+    Object offsets,
+    Object keys,
+    Object items, {
+    DataType? type,
+    Object? mask,
+  }) => _mapFromArrays(offsets, keys, items, type, mask);
 
   /// Builds a sparse union from int8 [typeIds] and children exactly as long
   /// as [typeIds], as PyArrow's `UnionArray.from_sparse`. Field names default
@@ -380,6 +423,132 @@ final class Array {
     }
     return true;
   }
+
+  /// Values at [indices] (an integer Array or `Iterable<int?>`), as PyArrow
+  /// `Array.take`. Null indices produce nulls; out-of-range indices throw
+  /// [RangeError]. A ChunkedArray of indices throws [ArrowTypeError]: wrap
+  /// this array with `chunkedArray([array])` to get PyArrow's ChunkedArray.
+  Array take(Object indices) {
+    if (indices is ChunkedArray) {
+      throw ArrowTypeError(
+        'Array.take with ChunkedArray indices returns a ChunkedArray in '
+        'PyArrow; wrap the array with chunkedArray([array]) instead',
+      );
+    }
+    return _takeArray(this, _indexList(indices, type));
+  }
+
+  /// Values where boolean [mask] (Array or `Iterable<bool?>`) is true.
+  /// [nullSelectionBehavior] is `'drop'` or `'emit_null'`.
+  Array filter(Object mask, {String nullSelectionBehavior = 'drop'}) =>
+      _filterArray(this, mask, nullSelectionBehavior);
+
+  /// Stable sort; [order] is `'ascending'`/`'descending'`, [nullPlacement]
+  /// `'at_end'`/`'at_start'` (NaN sits between values and nulls). Struct
+  /// arrays sort by all fields, or by field [by] (name or index).
+  Array sort({
+    String order = 'ascending',
+    String nullPlacement = 'at_end',
+    Object? by,
+  }) => _takeArray(this, _sortArrayOrder(this, order, nullPlacement, by));
+
+  /// Distinct values in first-occurrence order (one null if any).
+  Array unique() => _uniqueArray(this);
+
+  /// `struct<values, counts: int64>` in first-occurrence order.
+  Array valueCounts() => _valueCounts(this);
+
+  /// Dictionary array with int32 indices; [nullEncoding] `'mask'` keeps
+  /// nulls as null indices, `'encode'` adds null to the dictionary.
+  Array dictionaryEncode({String nullEncoding = 'mask'}) =>
+      _dictionaryEncode(this, nullEncoding);
+
+  /// Decoded values of a dictionary array.
+  Array dictionaryDecode() => _dictionaryDecode(this);
+
+  /// Nulls replaced by [value]: a Scalar, host value or equal-length Array,
+  /// coerced to this array's type.
+  Array fillNull(Object? value) => _fillNullArray(this, value);
+
+  /// This array without null slots.
+  Array dropNull() => _dropNullArray(this);
+
+  /// First index of [value] within `[start, end)` as an int64 Scalar, or -1.
+  Scalar index(Object? value, {int? start, int? end}) =>
+      _indexOf(this, value, start, end);
+
+  /// Boolean mask of NaN values (floating, integer and decimal arrays).
+  Array isNan() => _isNanArray(this);
+
+  /// Arrow C++ `Array::Diff` text against [other]; empty when equal.
+  String diff(Array other) => _diffArrays(this, other);
+
+  /// Zero-copy reinterpretation as [type] with an identical physical layout.
+  Array view(DataType type) => _viewAs(this, type);
+
+  /// List, large list, list view and map offsets (adjusted for slices), or
+  /// dense union value offsets.
+  Array get offsets => _listOffsets(this);
+
+  /// List view sizes.
+  Array get sizes => _listSizes(this);
+
+  /// Unsliced child values of list-like arrays (map entries), or run-end
+  /// encoded values.
+  Array get values => _listValues(this);
+
+  /// Length of each list (null for null lists).
+  Array valueLengths() => _valueLengths(this);
+
+  /// Index of the parent list of each flattened value.
+  Array valueParentIndices() => _valueParentIndices(this);
+
+  /// Values of the non-null lists, respecting slices.
+  Array flatten() => _flattenList(this);
+
+  /// Struct fields over this array's range with parent nulls applied
+  /// (PyArrow `StructArray.flatten`).
+  List<Array> flattenFields() => _flattenStruct(this);
+
+  /// Struct field by index or unique name, or union child by position.
+  Array field(Object indexOrName) => _fieldOf(this, indexOrName);
+
+  /// Map keys across all entries.
+  Array get keys => _mapEntriesField(this, 0, 'keys');
+
+  /// Map items across all entries.
+  Array get items => _mapEntriesField(this, 1, 'items');
+
+  /// Dictionary indices with this array's validity.
+  Array get indices => _dictionaryIndices(this);
+
+  /// Unsliced run ends of a run-end encoded array.
+  Array get runEnds {
+    _reeType(this, 'runEnds');
+    return children[0];
+  }
+
+  /// First physical run covering this (possibly sliced) array.
+  int findPhysicalOffset() => _findPhysicalOffset(this);
+
+  /// Number of physical runs covering this array.
+  int findPhysicalLength() => _findPhysicalLength(this);
+
+  /// Union type codes (int8).
+  Array get typeCodes {
+    final t = _storage;
+    if (t is! UnionType) throw _wrongType('typeCodes', type);
+    return _bufferView(this, int8(), 1, length);
+  }
+
+  /// Byte length of all binary values in range.
+  int get totalValuesLength => _totalValuesLength(this);
+
+  /// Number of true values of a boolean array.
+  int get trueCount => _countBooleans(this, true, 'trueCount');
+
+  /// Number of false values of a boolean array.
+  int get falseCount => _countBooleans(this, false, 'falseCount');
 
   DataType get _storage => _physicalType(type);
   int _offsetAt(int index) {

@@ -160,6 +160,78 @@ final class ChunkedArray {
     }
     return true;
   }
+
+  /// Values at [indices] (integer Array, `Iterable<int?>` or ChunkedArray).
+  /// Array/iterable indices yield one chunk; chunked indices keep their
+  /// chunk layout.
+  ChunkedArray take(Object indices) => _takeChunked(this, indices);
+
+  /// Values where [mask] (boolean Array, ChunkedArray or `Iterable<bool?>`)
+  /// is true, per chunk; chunks left empty are dropped.
+  ChunkedArray filter(Object mask, {String nullSelectionBehavior = 'drop'}) =>
+      _filterChunked(this, mask, nullSelectionBehavior: nullSelectionBehavior);
+
+  /// Stable sort into a single chunk; see [Array.sort].
+  ChunkedArray sort({
+    String order = 'ascending',
+    String nullPlacement = 'at_end',
+  }) {
+    final combined = _combine(this);
+    return ChunkedArray._(
+      List.unmodifiable([
+        _takeArray(
+          combined,
+          _sortArrayOrder(combined, order, nullPlacement, null),
+        ),
+      ]),
+      type,
+    );
+  }
+
+  /// Distinct values in first-occurrence order.
+  Array unique() => _uniqueArray(_combine(this));
+
+  /// `struct<values, counts: int64>` in first-occurrence order.
+  Array valueCounts() => _valueCounts(_combine(this));
+
+  /// Per-chunk dictionary encoding over one shared dictionary.
+  ChunkedArray dictionaryEncode({String nullEncoding = 'mask'}) =>
+      _dictionaryEncodeChunked(this, nullEncoding);
+
+  /// Chunks re-indexed against one unified dictionary.
+  ChunkedArray unifyDictionaries() => _unifyDictionaries(this);
+
+  /// Nulls replaced by [value] (Scalar, host value, Array or ChunkedArray),
+  /// combined into one chunk.
+  ChunkedArray fillNull(Object? value) => _fillNullChunked(this, value);
+
+  /// Values without nulls, per chunk.
+  ChunkedArray dropNull() => _dropNullChunked(this);
+
+  /// First index of [value] within `[start, end)` as an int64 Scalar, or -1.
+  Scalar index(Object? value, {int? start, int? end}) =>
+      _indexOf(_combine(this), value, start, end);
+
+  /// Boolean mask of NaN values, combined into one chunk.
+  ChunkedArray isNan() => ChunkedArray._(
+    List.unmodifiable([if (chunks.isNotEmpty) _isNanArray(_combine(this))]),
+    boolType(),
+  );
+
+  /// Struct fields as chunked arrays (parent nulls applied); any other type
+  /// yields `[this]`.
+  List<ChunkedArray> flatten() {
+    final t = _physicalType(type);
+    if (t is! StructType) return [this];
+    final fields = [for (final c in chunks) _flattenStruct(c)];
+    return [
+      for (var f = 0; f < t.fields.length; f++)
+        ChunkedArray._(
+          List.unmodifiable([for (final c in fields) c[f]]),
+          t.fields[f].type,
+        ),
+    ];
+  }
 }
 
 ChunkedArray chunkedArray(Iterable<Object?> chunks, {DataType? type}) =>
