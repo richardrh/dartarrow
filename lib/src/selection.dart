@@ -367,12 +367,13 @@ bool _nullsFirst(String nullPlacement) => switch (nullPlacement) {
   _ => throw ArgumentError('"$nullPlacement" is not a valid null placement'),
 };
 
-/// Stable lexicographic order of [length] rows over [keys].
+/// Stable lexicographic order of [length] rows over [keys], each with its
+/// own [descending] and [nullsAtStart] flag.
 List<int> _sortOrder(
   int length,
   List<_SortKey> keys,
   List<bool> descending,
-  bool nullsAtStart,
+  List<bool> nullsAtStart,
 ) {
   final order = List<int>.generate(length, (i) => i);
   order.sort((x, y) {
@@ -380,7 +381,7 @@ List<int> _sortOrder(
       final key = keys[k];
       final cx = key.classes[x];
       final cy = key.classes[y];
-      if (cx != cy) return nullsAtStart ? cy - cx : cx - cy;
+      if (cx != cy) return nullsAtStart[k] ? cy - cx : cx - cy;
       if (cx == 0) {
         final r = key.compare(key.values[x], key.values[y]);
         if (r != 0) return descending[k] ? -r : r;
@@ -391,36 +392,29 @@ List<int> _sortOrder(
   return order;
 }
 
-Array _uint64Indices(List<int> order) => _arrayOf(order, uint64());
-
 Array _arrayOf(List<Object?> values, DataType type) =>
     array(values, type: type);
 
-/// Stable sort indices (uint64) over equal-length [columns], each with its
-/// own [descending] flag, as PyArrow `sort_indices` with sort keys. Used by
-/// `Table.sortBy`/`RecordBatch.sortBy` integration.
-// ignore: unused_element
-Array _sortIndicesForColumns(
+/// Stable sorted row positions over equal-length [columns], as PyArrow
+/// `sort_indices` with one sort key per column: [descending] and
+/// [nullsAtStart] hold each key's order and null placement.
+List<int> _sortPositionsForColumns(
   List<ChunkedArray> columns,
-  List<bool> descending, {
-  bool nullsAtStart = false,
-}) {
-  if (columns.length != descending.length) {
-    throw ArgumentError('One descending flag is required per column');
-  }
+  List<bool> descending,
+  List<bool> nullsAtStart,
+) {
   final length = columns.isEmpty ? 0 : columns.first.length;
   final keys = <_SortKey>[];
-  final flags = <bool>[];
+  final keyDescending = <bool>[];
+  final keyNullsAtStart = <bool>[];
   for (var c = 0; c < columns.length; c++) {
-    if (columns[c].length != length) {
-      throw ArrowInvalid('Sort columns must have equal lengths');
-    }
     for (final key in _sortKeys(_combine(columns[c]))) {
       keys.add(key);
-      flags.add(descending[c]);
+      keyDescending.add(descending[c]);
+      keyNullsAtStart.add(nullsAtStart[c]);
     }
   }
-  return _uint64Indices(_sortOrder(length, keys, flags, nullsAtStart));
+  return _sortOrder(length, keys, keyDescending, keyNullsAtStart);
 }
 
 List<int> _sortArrayOrder(
@@ -445,7 +439,7 @@ List<int> _sortArrayOrder(
     array.length,
     keys,
     List.filled(keys.length, descending),
-    nullsAtStart,
+    List.filled(keys.length, nullsAtStart),
   );
 }
 

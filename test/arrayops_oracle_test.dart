@@ -6,22 +6,13 @@ import 'dart:typed_data';
 import 'package:dartarrow/arrow.dart' as pa;
 import 'package:test/test.dart';
 
+import 'conformance/fixture_loader.dart';
 import 'support/arrow_error_class.dart';
 
 const _fixture = 'test/conformance/fixtures/arrayops_pyarrow.json';
 
-Future<List<Object?>> _loadFixture() async {
-  final channel = spawnHybridCode('''
-import 'dart:io';
-import 'package:stream_channel/stream_channel.dart';
-void hybridMain(StreamChannel channel) {
-  channel.sink.add(File('$_fixture').readAsStringSync());
-  channel.sink.close();
-}
-''');
-  final text = await channel.stream.first;
-  return (jsonDecode(text as String) as Map)['cases'] as List<Object?>;
-}
+Future<List<Object?>> _loadFixture() async =>
+    (jsonDecode(await loadFixture(_fixture)) as Map)['cases'] as List<Object?>;
 
 // ---------------------------------------------------------------- inputs
 

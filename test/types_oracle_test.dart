@@ -9,8 +9,8 @@ import 'package:dartarrow/ipc.dart' as ipc;
 import 'package:dartarrow/types.dart' as types;
 import 'package:test/test.dart';
 
+import 'conformance/fixture_loader.dart';
 import 'support/arrow_error_class.dart';
-import 'support/fixture_loader.dart';
 
 /// The oracle's parameterized `MyExt` extension type.
 final class MyExt extends pa.ExtensionType {
@@ -171,9 +171,9 @@ Map<String, Object?> _fieldSummary(pa.Field f) => {
   ]..sort((a, b) => a[0].compareTo(b[0])),
 };
 
-void main() {
+Future<void> main() async {
   final doc = jsonDecode(
-    readFixture('test/conformance/fixtures/types_pyarrow.json'),
+    await loadFixture('test/conformance/fixtures/types_pyarrow.json'),
   ) as Map<String, Object?>;
   final inputs = (doc['inputs']! as Map).cast<String, String>();
   final cases = (doc['cases']! as List).cast<Map<String, Object?>>();

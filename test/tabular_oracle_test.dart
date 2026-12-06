@@ -5,8 +5,8 @@ import 'dart:typed_data';
 import 'package:dartarrow/arrow.dart' as pa;
 import 'package:test/test.dart';
 
+import 'conformance/fixture_loader.dart';
 import 'support/arrow_error_class.dart';
-import 'support/fixture_loader.dart';
 
 // ------------------------------------------------------------ normalizing
 
@@ -1092,9 +1092,9 @@ Map<String, Case> cases(Map<String, Object?> fixtures) {
   return c;
 }
 
-void main() {
+Future<void> main() async {
   final records = (jsonDecode(
-    readFixture('test/conformance/fixtures/tabular_pyarrow.json'),
+    await loadFixture('test/conformance/fixtures/tabular_pyarrow.json'),
   ) as List).cast<Map<String, Object?>>();
   final fixtures = {for (final r in records) r['id'] as String: r['expected']};
   final all = cases(fixtures);

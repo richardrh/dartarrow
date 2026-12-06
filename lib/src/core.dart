@@ -41,6 +41,7 @@ part 'typed_arrays.dart';
 part 'table.dart';
 part 'tabular.dart';
 part 'tabular_concat.dart';
+part 'tabular_selection.dart';
 part 'temporal.dart';
 part 'type.dart';
 part 'type_factories.dart';
