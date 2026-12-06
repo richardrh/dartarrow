@@ -251,6 +251,56 @@ final class Table {
       else
         column,
   ], numRows);
+
+  /// Rows at [indices] (an integer Array, `Iterable<int?>` or ChunkedArray),
+  /// as PyArrow `Table.take`. Null indices give null rows; out-of-range
+  /// indices throw [RangeError]. Array and iterable indices give one chunk
+  /// per column; ChunkedArray indices keep their chunk layout.
+  Table take(Object indices) {
+    final rows = _tabularIndices(indices, numRows).length;
+    return Table._(schema, [for (final c in columns) c.take(indices)], rows);
+  }
+
+  /// Rows where boolean [mask] (Array, ChunkedArray or `Iterable<bool?>`) is
+  /// true, as PyArrow `Table.filter`. [nullSelectionBehavior] `'drop'` skips
+  /// null mask slots, `'emit_null'` emits a null row. The result is chunked
+  /// at every boundary of the columns and mask; empty chunks are dropped.
+  Table filter(Object mask, {String nullSelectionBehavior = 'drop'}) {
+    final emit = _emitNulls(nullSelectionBehavior);
+    final bits = _tabularMask(mask, numRows);
+    return _selectSegments(
+      _boundaries(mask is ChunkedArray ? mask : null),
+      (start, length, _) => _filterPositions(bits, start, length, emit),
+    );
+  }
+
+  /// Rows sorted by [sorting], as PyArrow `Table.sort_by`: a column name
+  /// (ascending), or a list of `(name, order)` or `(name, order,
+  /// nullPlacement)` records with order `'ascending'`/`'descending'` and
+  /// placement `'at_end'` (default) or `'at_start'`. A non-null
+  /// [nullPlacement] overrides every key's placement. Stable; one chunk.
+  Table sortBy(Object sorting, {String? nullPlacement}) {
+    final positions = _sortByPositions(schema, columns, sorting, nullPlacement);
+    return Table._(schema, [
+      for (final column in columns)
+        ChunkedArray._(
+          List.unmodifiable([_takeArray(_combine(column), positions)]),
+          column.type,
+        ),
+    ], numRows);
+  }
+
+  /// Rows without a null in any column, as PyArrow `Table.drop_null`. A
+  /// table without nulls is returned unchanged; otherwise the result is
+  /// chunked at every column boundary, without empty chunks.
+  Table dropNull() {
+    if (columns.every((c) => c.nullCount == 0)) return this;
+    return _selectSegments(
+      _boundaries(),
+      (_, length, segment) => _validRows(segment, length),
+    );
+  }
+
   Table select(Iterable<Object> columns) {
     final indices = columns.map((c) => _fieldIndex(schema, c)).toList();
     return Table._(

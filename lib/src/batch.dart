@@ -205,6 +205,52 @@ final class RecordBatch {
       : Array.fromBuffers(StructType(schema.fields), numRows, const [
           null,
         ], children: columns);
+
+  /// Rows at [indices] (an integer Array or `Iterable<int?>`), as PyArrow
+  /// `RecordBatch.take`. ChunkedArray indices throw
+  /// [ArrowNotImplementedError], as in PyArrow.
+  RecordBatch take(Object indices) {
+    if (indices is ChunkedArray) {
+      throw ArrowNotImplementedError(
+        'Unsupported types for take operation: values=RecordBatch '
+        'indices=ChunkedArray',
+      );
+    }
+    return _selectRows(_tabularIndices(indices, numRows));
+  }
+
+  /// Rows where boolean [mask] (Array, ChunkedArray or `Iterable<bool?>`)
+  /// is true, as PyArrow `RecordBatch.filter`; see [Table.filter].
+  RecordBatch filter(Object mask, {String nullSelectionBehavior = 'drop'}) {
+    final emit = _emitNulls(nullSelectionBehavior);
+    final bits = _tabularMask(mask, numRows);
+    return _selectRows(_filterPositions(bits, 0, numRows, emit));
+  }
+
+  /// Rows sorted by [sorting], as PyArrow `RecordBatch.sort_by`; see
+  /// [Table.sortBy].
+  RecordBatch sortBy(Object sorting, {String? nullPlacement}) => _selectRows(
+    _sortByPositions(
+      schema,
+      [
+        for (final c in columns) ChunkedArray._(List.unmodifiable([c]), c.type),
+      ],
+      sorting,
+      nullPlacement,
+    ),
+  );
+
+  /// Rows without a null in any column, as PyArrow
+  /// `RecordBatch.drop_null`; a batch without nulls is returned unchanged.
+  RecordBatch dropNull() {
+    final rows = _validRows(columns, numRows);
+    return rows == null ? this : _selectRows(rows);
+  }
+
+  RecordBatch _selectRows(List<int?> positions) => RecordBatch._(schema, [
+    for (final column in columns) _takeArray(column, positions),
+  ], positions.length);
+
   RecordBatch select(Iterable<Object> columns) {
     final indices = columns.map((c) => _fieldIndex(schema, c)).toList();
     return RecordBatch._(
