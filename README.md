@@ -3,11 +3,12 @@
 A PyArrow-style API for [Apache Arrow](https://arrow.apache.org/) in pure Dart.
 
 If you know `pyarrow`, the core will feel familiar: `pa.array`, `pa.schema`,
-`pa.table`, `ipc.openStream`. Same object model, Dart spelling. No native
-library, no runtime dependencies beyond a pure Dart compression package.
+`pa.table`, `ipc.openStream`. Same object model, Dart spelling, same results:
+behaviour is checked against PyArrow 26 itself. No native library; the only
+runtime dependencies are pure Dart compression and time zone packages.
 
-It covers PyArrow's in-memory data model and Arrow IPC. It is not a port of
-all of PyArrow: see [Scope](#scope).
+It covers PyArrow's core module, `pyarrow.types` and Arrow IPC. Compute,
+file formats and datasets are on the way: see [Scope](#scope).
 
 [Guide](https://richardrh.github.io/dartarrow/) ·
 [API reference](https://richardrh.github.io/dartarrow/api/) ·
@@ -48,35 +49,35 @@ More in [`example/`](example/).
 
 | Area | Support |
 | --- | --- |
-| Types | All standard Arrow logical types: primitives, decimals 32–256, UTF-8/binary (incl. views), temporal, intervals, lists, structs, maps, unions, run-end, dictionaries, extensions |
-| Objects | `Array`, `Scalar`, `Schema`, `Field`, `RecordBatch`, `ChunkedArray`, `Table` |
+| Types | All standard Arrow logical types: primitives, decimals 32–256, UTF-8/binary (incl. views), temporal, intervals, lists, structs, maps, unions, run-end, dictionaries, extensions (user-defined, registered, plus `uuid`, `json`, `bool8`, `opaque`) |
+| Objects | `Array`, `Scalar`, `Schema`, `Field`, `RecordBatch`, `ChunkedArray`, `Table`, `Buffer`, `Codec`, printed exactly as PyArrow prints them |
+| Operations | `cast` (PyArrow's full cast table, IANA time zones), `take`, `filter`, `sort`/`sortBy`, `unique`, `valueCounts`, `dictionaryEncode`, `fillNull`, `dropNull`, `index`, column editing, `concatTables`, `unifySchemas`, `flatten` |
 | IPC | Arrow IPC V5 streams and files over in-memory bytes, zero-copy reads, LZ4_FRAME and ZSTD decompression; writes are uncompressed |
+| Compression | `compress`/`decompress` with lz4, lz4_raw, zstd, snappy and gzip |
 | C ABI | `CArrowSchema`, `CArrowArray`, `CArrowArrayStream` struct layouts via `dart:ffi` (`arrow_c.dart`) |
-| Platforms | Dart VM, dart2js and dart2wasm (ZSTD decompression and `arrow_c.dart` are VM-only) |
+| Platforms | Dart VM, dart2js and dart2wasm (ZSTD IPC decompression and `arrow_c.dart` are VM-only) |
 
-Verified against PyArrow 26.0.0 fixtures, including IPC interop in both
-directions.
+Verified against PyArrow 26.0.0 fixtures (about 12,000 cases), including
+IPC interop in both directions.
 
 ## Scope
 
-dartarrow is the Arrow data model plus IPC. PyArrow features that are **not**
-here:
+Not here yet, in planned order:
 
-- Compute: no `take`, `filter`, `sort`, aggregation, `group_by` or joins. Only
-  `cast`, `isNull`/`isValid`, `equals`, slicing and concatenation.
-- Column editing on tables and batches (`append_column`, `drop_columns`, ...);
-  `select`, `renameColumns` and `slice` are available.
-- File formats and services: Parquet, CSV, Arrow JSON, ORC, datasets,
-  filesystems, Flight.
-- Streaming I/O: readers and writers work on a complete `Uint8List`; file and
-  socket access is left to the caller. IPC compression on write, write options
-  and custom footer metadata are not available.
-- C Data Interface import/export: `arrow_c.dart` only declares the structs.
-- Pretty-printing: `print(table)` shows `Instance of 'Table'`; use
-  `toDartMap()` or `toDartList()`.
+1. IPC completeness: write compression and options, footer and message
+   metadata, `read_schema`/`serialize`, message readers, streaming from files
+   and sockets, Feather.
+2. `pyarrow.compute`: the function registry, expressions, aggregation,
+   `group_by` and joins.
+3. CSV, line-delimited JSON and Parquet.
+4. Filesystems, datasets and ORC.
+5. C Data Interface import/export (`arrow_c.dart` only declares the structs).
 
-[PyArrow parity](doc/pyarrow-api-parity.md) lists the implemented surface and
-the known behavioural differences.
+Out of scope: numpy, pandas, Tensor/SparseTensor, CUDA, Gandiva, HDFS,
+memory pools, Substrait/Acero and Flight.
+
+[PyArrow parity](doc/pyarrow-api-parity.md) lists the status per PyArrow
+module, the error mapping and every deliberate difference.
 
 ## Dart-specific behaviour
 

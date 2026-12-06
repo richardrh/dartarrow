@@ -73,7 +73,7 @@ table.column('value').numChunks; // 2</code></pre>
 <tr><td>Encoded</td><td>dictionary (including nested), run-end encoded, sparse and dense union, extension</td></tr>
 </tbody>
 </table>
-<p class="note">Not included: compute kernels, datasets, Parquet and CSV. <code>bindingInt128()</code> and <code>bindingUint128()</code> are binding extensions, not Arrow types, and have no IPC encoding.</p>
+<p class="note">Not included yet: the <code>pyarrow.compute</code> function module, CSV, JSON, Parquet, filesystems and datasets. Array and table methods such as <code>take</code>, <code>filter</code>, <code>sortBy</code> and <code>unique</code> are available. <code>bindingInt128()</code> and <code>bindingUint128()</code> are binding extensions, not Arrow types, and have no IPC encoding.</p>
 </section>
 <section id="memory">
 <h2>Memory</h2>
