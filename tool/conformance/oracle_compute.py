@@ -71,6 +71,20 @@ def stream(value):
     return [kind, base64.b64encode(sink.getvalue().to_pybytes()).decode()]
 
 
+def normalized(value):
+    """`value` with zeros beneath null slots, whose bytes depend on the
+    SIMD level PyArrow picks for the CPU (see ARROW_USER_SIMD_LEVEL)."""
+    if isinstance(value, pa.Table):
+        columns = [normalized(c) for c in value.columns]
+        return pa.Table.from_arrays(columns, schema=value.schema)
+    if isinstance(value, pa.ChunkedArray):
+        return pa.chunked_array([normalized(c) for c in value.chunks], value.type)
+    if isinstance(value, pa.Array) and value.null_count:
+        rows = [i if ok else None for i, ok in enumerate(value.is_valid().to_pylist())]
+        return value.take(pa.array(rows, pa.int64()))
+    return value
+
+
 def attempt(call):
     try:
         return call()
@@ -114,9 +128,9 @@ def case(name, fn, args, options=None, suffix=''):
     options = options or {}
     result = attempt(lambda: getattr(pc, fn)(*args, **options))
     if isinstance(result, pa.ChunkedArray):
-        result = {'value': stream(result), 'chunks': [len(c) for c in result.chunks]}
+        result = {'value': stream(normalized(result)), 'chunks': [len(c) for c in result.chunks]}
     elif not isinstance(result, dict):
-        result = {'value': stream(result)}
+        result = {'value': stream(normalized(result))}
     CASES.append({'id': f'{fn}.{name}', 'fn': fn, 'options': options,
                   'args': [stream(a) for a in args], 'expected': result})
 
@@ -300,7 +314,7 @@ def group_case(name, table, keys, aggregations):
     spec = [(c, f, kinds[k](**o)) if k else (c, f) for c, f, k, o in aggregations]
     result = attempt(lambda: table.group_by(keys, use_threads=False).aggregate(spec))
     if isinstance(result, pa.Table):
-        result = {'value': stream(result)}
+        result = {'value': stream(normalized(result))}
     GROUPS.append({'id': name, 'table': stream(table), 'keys': keys,
                    'aggregations': aggregations, 'expected': result})
 
