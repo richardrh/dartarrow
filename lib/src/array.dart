@@ -396,6 +396,23 @@ final class Array {
       _directDartList(this) ??
       [for (var i = 0; i < length; i++) this[i].asDart()];
 
+  /// The values as a typed list, as PyArrow's `to_numpy`: an `Int64List` for
+  /// int64, a `Float32List` for float32, and so on; dates, times, timestamps
+  /// and durations give the integers they are stored as.
+  ///
+  /// ```dart
+  /// final prices = table.column('price').chunk(0).toTypedList() as Float64List;
+  /// ```
+  ///
+  /// The list is a read-only view of this array's memory. What that memory
+  /// cannot show raises [ArrowInvalid] unless [zeroCopyOnly] is false, which
+  /// allows a copy: booleans as a `Uint8List` of 0 and 1, float16 as a
+  /// `Float32List`, and numbers with nulls as floating-point values with NaN
+  /// for null, so that integers beyond 2^53 lose precision. Temporal arrays
+  /// with nulls always raise, and other types raise [ArrowTypeError].
+  TypedDataList<num> toTypedList({bool zeroCopyOnly = true}) =>
+      _typedList(this, zeroCopyOnly);
+
   List<Buffer?> buffers() => [
     if (_storage is NullType) null,
     for (final bytes in _physicalBuffers)

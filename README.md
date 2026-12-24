@@ -73,6 +73,20 @@ for (final batch in big.iterBatches(batchSize: 10000)) {
 big.close();
 ```
 
+Fast access to the numbers in a column, and building columns row by row:
+
+```dart
+final ids = pa.array([1, 2, 3]).toTypedList() as Int64List; // a view, no copy
+
+final rows = pa.RecordBatchBuilder(
+  pa.schema([pa.field('id', pa.int64()), pa.field('name', pa.string())]),
+);
+rows
+  ..append({'id': 1, 'name': 'Ada'})
+  ..append([2, null]);
+final batch = rows.finish();
+```
+
 More in [`example/`](example/).
 
 ## Features
@@ -81,6 +95,7 @@ More in [`example/`](example/).
 | --- | --- |
 | Types | All standard Arrow logical types: primitives, decimals 32–256, UTF-8/binary (incl. views), temporal, intervals, lists, structs, maps, unions, run-end, dictionaries, extensions (user-defined, registered, plus `uuid`, `json`, `bool8`, `opaque`) |
 | Objects | `Array`, `Scalar`, `Schema`, `Field`, `RecordBatch`, `ChunkedArray`, `Table`, `Buffer`, `Codec`, printed exactly as PyArrow prints them |
+| Host data | `toTypedList` views as `Int64List`, `Float64List`, ...; `ArrayBuilder` and `RecordBatchBuilder` |
 | Operations | `cast` (PyArrow's full cast table, IANA time zones), `take`, `filter`, `sort`/`sortBy`, `unique`, `valueCounts`, `dictionaryEncode`, `fillNull`, `dropNull`, `index`, column editing, `concatTables`, `unifySchemas`, `flatten` |
 | Compute | Arithmetic (wrapping and checked), comparisons, boolean and Kleene logic, null tests, 14 aggregates, and `Table.groupBy(...).aggregate(...)` with 18 functions, with Arrow's type promotion |
 | IPC | Arrow IPC V5 streams and files over in-memory bytes, zero-copy reads, LZ4_FRAME and ZSTD decompression; writes are uncompressed |

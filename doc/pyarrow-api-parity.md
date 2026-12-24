@@ -101,6 +101,11 @@ expressed in Dart, dartarrow does something else:
   PyArrow range-checks the arbitrary bytes beneath them. `variance` and
   `stddev` can differ in the last digits. `groupBy` has no `use_threads`:
   it is always single-threaded, so `first` and `last` always work.
+- **NumPy.** `to_numpy` is `toTypedList`, which returns a Dart typed list.
+  Temporal arrays with nulls, which NumPy shows as NaT, raise `ArrowInvalid`;
+  strings, decimals and nested types raise `ArrowTypeError`. `ArrayBuilder`
+  and `RecordBatchBuilder` have no PyArrow counterpart beyond
+  `StringBuilder`.
 - **Parquet.** Reading is single-threaded and synchronous, from a path or
   bytes. `readTable` gives one chunk per row group and reads one file, not a
   directory. `filters` do not use statistics to skip row groups, and may also
