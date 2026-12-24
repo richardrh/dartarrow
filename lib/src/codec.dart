@@ -305,11 +305,15 @@ final class OwnedBatchJsonCodec {
 /// `maxCollectionSize` and `maxSourceLength` already bound. Only null slots
 /// are charged, for the storage their declared width allocates beyond the
 /// null itself: a null fixed-size list slot costs `listSize` times its
-/// child's null cost (recursively), a null fixed-size binary slot costs
-/// `byteWidth` bytes, and a null struct or union costs its widest child.
+/// child's null cost (recursively) and a null fixed-size binary slot costs
+/// `byteWidth` bytes. Null structs and sparse unions hold a null in every
+/// child, as does a sparse union row in every unselected child: each costs
+/// the child's null cost, with the child slot itself counted as a byte so
+/// that ordinary wide nullable structs stay within the limits. Dense unions
+/// only store the selected child, the first one for a null.
 /// [slots] are bounded by `maxCollectionSize`, [bytes] by `maxSourceLength`.
 /// Every product is guarded by division, so no intermediate exceeds the
-/// limits and the arithmetic stays exact on dart2js.
+/// limits.
 final class _ExpansionBudget {
   _ExpansionBudget(this.maxSlots, this.maxBytes);
 
@@ -342,15 +346,34 @@ final class _ExpansionBudget {
   static (int, int) _max((int, int) a, (int, int) b) =>
       (a.$1 > b.$1 ? a.$1 : b.$1, a.$2 > b.$2 ? a.$2 : b.$2);
 
+  /// The cost of one null slot in a child column of [type], beyond its row.
+  (int, int) _nullChildCost(DataType type) {
+    final (s, b) = _nullCost(type);
+    return (s - 1, b + 1);
+  }
+
+  (int, int) _nullChildrenCost(List<Field> fields) {
+    var cost = (0, 0);
+    for (final field in fields) {
+      cost = _sum(cost, _nullChildCost(field.type));
+    }
+    return cost;
+  }
+
+  final _nullCosts = Map<DataType, (int, int)>.identity();
+
   int _times(int count, int each, int limit) {
     if (count > 0 && each > limit ~/ count) _exceeded();
     return count * each;
   }
 
-  (int, int) _nullCost(DataType type) {
+  (int, int) _nullCost(DataType type) =>
+      _nullCosts[type] ??= _computeNullCost(type);
+
+  (int, int) _computeNullCost(DataType type) {
     switch (type) {
       case final FixedSizeListType list:
-        final (s, b) = _nullCost(list.field.type);
+        final (s, b) = _nullCost(list.valueField.type);
         return _max(
           (1, 0),
           (_times(list.size, s, maxSlots), _times(list.size, b, maxBytes)),
@@ -359,17 +382,11 @@ final class _ExpansionBudget {
         _check(1, binary.byteWidth);
         return (1, binary.byteWidth);
       case final StructType struct:
-        var cost = (1, 0);
-        for (final field in struct.fields) {
-          cost = _max(cost, _nullCost(field.type));
-        }
-        return cost;
+        return _sum((1, 0), _nullChildrenCost(struct.fields));
       case final UnionType union:
-        var cost = (1, 0);
-        for (final field in union.fields) {
-          cost = _max(cost, _nullCost(field.type));
-        }
-        return cost;
+        return union.mode == UnionMode.sparse
+            ? _sum((1, 0), _nullChildrenCost(union.fields))
+            : _nullCost(union.fields.first.type);
       case final RunEndEncodedType ree:
         return _nullCost(ree.valuesField.type);
       case final ExtensionType extension:
@@ -390,13 +407,13 @@ final class _ExpansionBudget {
       case final ListType list:
         var cost = (0, 0);
         for (final child in (value as _ListValue).values) {
-          cost = _sum(cost, _valueCost(list.field.type, child));
+          cost = _sum(cost, _valueCost(list.valueField.type, child));
         }
         return cost;
       case final FixedSizeListType list:
         var cost = (0, 0);
         for (final child in (value as _ListValue).values) {
-          cost = _sum(cost, _valueCost(list.field.type, child));
+          cost = _sum(cost, _valueCost(list.valueField.type, child));
         }
         return cost;
       case final StructType struct:
@@ -416,14 +433,12 @@ final class _ExpansionBudget {
       case final UnionType union:
         final tagged = value as _UnionValue;
         final selected = union.childIndexForTypeId(tagged.typeId);
-        var cost = (0, 0);
-        for (var i = 0; i < union.fields.length; i++) {
-          cost = _max(
-            cost,
-            i == selected
-                ? _valueCost(union.fields[i].type, tagged.value)
-                : _valueCost(union.fields[i].type, null),
-          );
+        var cost = _valueCost(union.fields[selected].type, tagged.value);
+        if (union.mode == UnionMode.sparse) {
+          for (var i = 0; i < union.fields.length; i++) {
+            if (i == selected) continue;
+            cost = _sum(cost, _nullChildCost(union.fields[i].type));
+          }
         }
         return cost;
       case final RunEndEncodedType ree:
@@ -460,15 +475,17 @@ Object _valueToJson(DataType type, _Value value) {
     case final ListType list:
       return (value as _ListValue).values
           .map(
-            (child) =>
-                child == null ? null : _valueToJson(list.field.type, child),
+            (child) => child == null
+                ? null
+                : _valueToJson(list.valueField.type, child),
           )
           .toList();
     case final FixedSizeListType list:
       return (value as _ListValue).values
           .map(
-            (child) =>
-                child == null ? null : _valueToJson(list.field.type, child),
+            (child) => child == null
+                ? null
+                : _valueToJson(list.valueField.type, child),
           )
           .toList();
     case final StructType struct:
@@ -584,8 +601,9 @@ _Value _valueFromJson(DataType type, Object? json) {
       return _ListValue(
         json
             .map(
-              (child) =>
-                  child == null ? null : _valueFromJson(list.field.type, child),
+              (child) => child == null
+                  ? null
+                  : _valueFromJson(list.valueField.type, child),
             )
             .toList(),
       );
@@ -596,8 +614,9 @@ _Value _valueFromJson(DataType type, Object? json) {
       return _ListValue(
         json
             .map(
-              (child) =>
-                  child == null ? null : _valueFromJson(list.field.type, child),
+              (child) => child == null
+                  ? null
+                  : _valueFromJson(list.valueField.type, child),
             )
             .toList(),
       );

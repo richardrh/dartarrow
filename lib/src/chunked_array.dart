@@ -38,6 +38,27 @@ final class ChunkedArray {
   final List<Array> chunks;
   final DataType type;
   int get numChunks => chunks.length;
+
+  /// PyArrow's `to_string(...)` pretty print; [toString] uses the defaults.
+  String toArrowString({
+    int indent = 0,
+    int window = 5,
+    int containerWindow = 2,
+    bool skipNewLines = false,
+    int elementSizeLimit = 100,
+  }) => _formatChunkedArray(
+    this,
+    _PrettyOptions(
+      indent: indent,
+      window: window,
+      containerWindow: containerWindow,
+      skipNewLines: skipNewLines,
+      elementSizeLimit: elementSizeLimit,
+    ),
+  );
+
+  @override
+  String toString() => toArrowString();
   late final List<int> _chunkEnds;
   late final int _length;
   int get length => _length;
@@ -130,8 +151,17 @@ final class ChunkedArray {
   ];
   Array combineChunks() =>
       chunks.isEmpty ? array(const [], type: type) : concatArrays(chunks);
-  ChunkedArray cast(DataType type, {bool safe = true}) =>
-      ChunkedArray(chunks.map((c) => c.cast(type, safe: safe)), type: type);
+
+  /// Casts every chunk; like PyArrow, a converting cast drops empty chunks.
+  ChunkedArray cast(DataType type, {bool safe = true}) {
+    if (type.equals(this.type, checkMetadata: true)) return this;
+    _checkCast(this.type, type);
+    return ChunkedArray([
+      for (final chunk in chunks)
+        if (chunk.length > 0) chunk.cast(type, safe: safe),
+    ], type: type);
+  }
+
   bool equals(ChunkedArray other) {
     if (type != other.type || length != other.length) return false;
     var a = 0;
@@ -160,14 +190,90 @@ final class ChunkedArray {
     }
     return true;
   }
+
+  /// Values at [indices] (integer Array, `Iterable<int?>` or ChunkedArray).
+  /// Array/iterable indices yield one chunk; chunked indices keep their
+  /// chunk layout.
+  ChunkedArray take(Object indices) => _takeChunked(this, indices);
+
+  /// Values where [mask] (boolean Array, ChunkedArray or `Iterable<bool?>`)
+  /// is true, per chunk; chunks left empty are dropped.
+  ChunkedArray filter(Object mask, {String nullSelectionBehavior = 'drop'}) =>
+      _filterChunked(this, mask, nullSelectionBehavior: nullSelectionBehavior);
+
+  /// Stable sort into a single chunk; see [Array.sort].
+  ChunkedArray sort({
+    String order = 'ascending',
+    String nullPlacement = 'at_end',
+  }) {
+    final combined = _combine(this);
+    return ChunkedArray._(
+      List.unmodifiable([
+        _takeArray(
+          combined,
+          _sortArrayOrder(combined, order, nullPlacement, null),
+        ),
+      ]),
+      type,
+    );
+  }
+
+  /// Distinct values in first-occurrence order.
+  Array unique() => _uniqueArray(_combine(this));
+
+  /// `struct<values, counts: int64>` in first-occurrence order.
+  Array valueCounts() => _valueCounts(_combine(this));
+
+  /// Per-chunk dictionary encoding over one shared dictionary.
+  ChunkedArray dictionaryEncode({String nullEncoding = 'mask'}) =>
+      _dictionaryEncodeChunked(this, nullEncoding);
+
+  /// Chunks re-indexed against one unified dictionary.
+  ChunkedArray unifyDictionaries() => _unifyDictionaries(this);
+
+  /// Nulls replaced by [value] (Scalar, host value, Array or ChunkedArray),
+  /// combined into one chunk.
+  ChunkedArray fillNull(Object? value) => _fillNullChunked(this, value);
+
+  /// Values without nulls, per chunk.
+  ChunkedArray dropNull() => _dropNullChunked(this);
+
+  /// First index of [value] within `[start, end)` as an int64 Scalar, or -1.
+  Scalar index(Object? value, {int? start, int? end}) =>
+      _indexOf(_combine(this), value, start, end);
+
+  /// Boolean mask of NaN values, combined into one chunk.
+  ChunkedArray isNan() => ChunkedArray._(
+    List.unmodifiable([if (chunks.isNotEmpty) _isNanArray(_combine(this))]),
+    boolType(),
+  );
+
+  /// Struct fields as chunked arrays (parent nulls applied); any other type
+  /// yields `[this]`.
+  List<ChunkedArray> flatten() {
+    final t = _physicalType(type);
+    if (t is! StructType) return [this];
+    final fields = [for (final c in chunks) _flattenStruct(c)];
+    return [
+      for (var f = 0; f < t.fields.length; f++)
+        ChunkedArray._(
+          List.unmodifiable([for (final c in fields) c[f]]),
+          t.fields[f].type,
+        ),
+    ];
+  }
+
+  /// Sum of each chunk's [Array.nbytes].
+  int get nbytes => chunks.fold(0, (sum, c) => sum + _referencedBufferSize(c));
+
+  /// Total size of every distinct buffer across chunks, ignoring offsets.
+  int getTotalBufferSize() => _totalBufferSize(chunks);
 }
 
 ChunkedArray chunkedArray(Iterable<Object?> chunks, {DataType? type}) =>
     ChunkedArray(chunks, type: type);
 
-/// Signed 64-bit maximum, parsed at runtime because the literal cannot be
-/// represented on dart2js (where it rounds to 2^63, still a sound bound).
-final int _int64Max = int.parse('9223372036854775807');
+const int _int64Max = 0x7fffffffffffffff;
 
 int _checkedLengthAdd(int total, int length) {
   if (length > _int64Max - total) {

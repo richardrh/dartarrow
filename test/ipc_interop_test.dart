@@ -17,7 +17,6 @@
 // Gaps are explicit: every fixture listed in [_knownGaps] must still fail
 // with the recorded error type. A gap that starts passing fails the test so
 // the list is kept honest, and any failure outside the list fails as usual.
-@TestOn('vm')
 library;
 
 import 'dart:convert';
@@ -32,11 +31,7 @@ const _root = 'test/conformance/fixtures/arrow_ipc';
 
 /// Fixture keys (`family/name`) the codec does not support, mapped to the
 /// error type it is expected to raise.
-const Map<String, Type> _knownGaps = {
-  // ExtensionType.metadata is a String; non-UTF-8 extension metadata bytes
-  // are rejected rather than decoded lossily.
-  'extension/binary_metadata': FormatException,
-};
+const Map<String, Type> _knownGaps = {};
 
 void main() {
   final manifest = jsonDecode(
@@ -383,10 +378,8 @@ Map<String, Object?> _describeField(Field f) {
   var type = f.type;
   final metadata = <Object, Object>{...?f.metadata};
   if (type is ExtensionType) {
-    metadata['ARROW:extension:name'] = type.name;
-    if (type.metadata != null) {
-      metadata['ARROW:extension:metadata'] = type.metadata!;
-    }
+    metadata['ARROW:extension:name'] = type.extensionName;
+    metadata['ARROW:extension:metadata'] = type.serialize();
     type = type.storageType;
   }
   return {
@@ -448,13 +441,13 @@ Map<String, Object?> _describeType(DataType t) => switch (t) {
       IntervalUnit.dayTime => 'interval_day_time',
     },
   },
-  ListType(:final field, :final offsetWidth, :final view) => {
+  ListType(valueField: final field, :final offsetWidth, :final view) => {
     'id':
         '${offsetWidth == OffsetWidth.large ? 'large_' : ''}'
         'list${view ? '_view' : ''}',
     'children': [_describeField(field)],
   },
-  FixedSizeListType(:final field, :final size) => {
+  FixedSizeListType(valueField: final field, :final size) => {
     'id': 'fixed_size_list',
     'list_size': size,
     'children': [_describeField(field)],

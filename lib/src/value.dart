@@ -41,13 +41,8 @@ final class _FloatingValue extends _Value {
     return _FloatingValue(32, data.getUint32(0, Endian.little));
   }
   factory _FloatingValue.float64(double value) {
-    final data = ByteData(8)..setFloat64(0, value, Endian.little);
-    // Exact halves: dart2js has no ByteData.getInt64.
-    return _FloatingValue(
-      64,
-      (BigInt.from(data.getUint32(4, Endian.little)) << 32) |
-          BigInt.from(data.getUint32(0, Endian.little)),
-    );
+    final data = ByteData(8)..setFloat64(0, value);
+    return _FloatingValue(64, BigInt.from(data.getInt64(0)).toUnsigned(64));
   }
   final int bitWidth;
   final BigInt bits;

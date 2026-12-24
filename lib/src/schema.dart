@@ -25,10 +25,20 @@ final class Field {
       type.equals(other.type, checkMetadata: checkMetadata) &&
       nullable == other.nullable &&
       (!checkMetadata || _metadataEquals(metadata, other.metadata));
+
   @override
   bool operator ==(Object other) => other is Field && equals(other);
   @override
   int get hashCode => Object.hash(name, type, nullable);
+
+  /// PyArrow's `str(field)`, such as `pyarrow.Field<a: int64 not null>`.
+  @override
+  String toString() => 'pyarrow.Field<${_fieldString(this)}>';
+
+  /// The struct children of a struct field named `parent.child`, nullable
+  /// when this field is, as PyArrow's `Field.flatten`; other fields return
+  /// themselves.
+  List<Field> flatten() => _flattenField(this);
   Map<String, Object?> toJson() => {
     'name': name,
     'dtype': type.toJson(),
@@ -80,6 +90,46 @@ final class Schema {
   ];
   Schema withMetadata(Map<Object, Object>? metadata) =>
       Schema(fields, metadata: metadata);
+
+  /// A copy with [field] appended; schema metadata is kept.
+  Schema append(Field field) => insert(length, field);
+
+  /// A copy with [field] inserted at [i] (`0 <= i <= length`).
+  Schema insert(int i, Field field) {
+    if (i < 0 || i > length) {
+      throw ArrowInvalid('Invalid column index to add field.');
+    }
+    return Schema([...fields]..insert(i, field), metadata: metadata);
+  }
+
+  /// A copy without the field at [i] (`0 <= i < length`).
+  Schema remove(int i) {
+    if (i < 0 || i >= length) {
+      throw ArrowInvalid('Invalid column index to remove field.');
+    }
+    return Schema([...fields]..removeAt(i), metadata: metadata);
+  }
+
+  /// A copy with the field at [i] replaced by [field]. As in PyArrow,
+  /// `i == length` appends.
+  Schema set(int i, Field field) {
+    if (i < 0 || i > length) {
+      throw ArrowInvalid('Invalid column index to set field.');
+    }
+    final result = [...fields];
+    if (i == length) {
+      result.add(field);
+    } else {
+      result[i] = field;
+    }
+    return Schema(result, metadata: metadata);
+  }
+
+  /// A zero-row table of this schema with one empty chunk per column.
+  Table emptyTable() => Table._(this, [
+    for (final field in fields)
+      ChunkedArray([array(const <Object?>[], type: field.type)]),
+  ], 0);
   Schema removeMetadata() => withMetadata(null);
   bool equals(Schema other, {bool checkMetadata = false}) {
     if (length != other.length ||
@@ -98,6 +148,24 @@ final class Schema {
   bool operator ==(Object other) => other is Schema && equals(other);
   @override
   int get hashCode => Object.hashAll(fields);
+
+  /// PyArrow's `str(schema)`; see [toArrowString].
+  @override
+  String toString() => toArrowString();
+
+  /// PyArrow's `Schema.to_string(...)`.
+  String toArrowString({
+    bool truncateMetadata = true,
+    bool showFieldMetadata = true,
+    bool showSchemaMetadata = true,
+    int elementSizeLimit = 100,
+  }) => _formatSchema(
+    this,
+    truncateMetadata: truncateMetadata,
+    showFieldMetadata: showFieldMetadata,
+    showSchemaMetadata: showSchemaMetadata,
+    elementSizeLimit: elementSizeLimit,
+  );
   Map<String, Object?> toJson() => {
     'fields': fields.map((f) => f.toJson()).toList(),
     if (metadata != null) 'metadata': metadata!.toJson(),

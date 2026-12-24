@@ -120,11 +120,30 @@ DictionaryType dictionary(
   DataType valueType, {
   bool ordered = false,
 }) => DictionaryType(indexType, valueType, ordered: ordered);
+
+/// A generic extension type; [metadata] is the serialized
+/// `ARROW:extension:metadata` bytes.
 ExtensionType extension(
   String name,
   DataType storageType, {
-  String? metadata,
+  List<int>? metadata,
 }) => ExtensionType(name, storageType, metadata: metadata);
+
+/// PyArrow's `uuid()`: the `arrow.uuid` canonical extension type.
+UuidType uuid() => UuidType();
+
+/// PyArrow's `json_(storage_type=utf8())`: the `arrow.json` canonical
+/// extension type over a string, large string or string view.
+JsonType jsonType([DataType storageType = const Utf8Type()]) =>
+    JsonType(storageType);
+
+/// PyArrow's `bool8()`: the `arrow.bool8` canonical extension type.
+Bool8Type bool8() => Bool8Type();
+
+/// PyArrow's `opaque(storage_type, type_name, vendor_name)`: the
+/// `arrow.opaque` canonical extension type.
+OpaqueType opaque(DataType storageType, String typeName, String vendorName) =>
+    OpaqueType(storageType, typeName, vendorName);
 
 TimeUnit _timeUnit(Object unit) => switch (unit) {
   TimeUnit value => value,

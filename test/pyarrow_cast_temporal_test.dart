@@ -134,20 +134,11 @@ void main() {
       );
     });
 
-    test('rejects zone names that need a time zone database', () {
+    test('resolves IANA zone names', () {
       final ny = pa.array([
         DateTime.utc(2020, 1, 1, 3),
       ], type: pa.timestamp('us', tz: 'America/New_York'));
-      expect(
-        () => ny.cast(pa.date32()),
-        throwsA(
-          isA<UnsupportedError>().having(
-            (e) => e.message,
-            'message',
-            contains('time zone database'),
-          ),
-        ),
-      );
+      expect(ny.cast(pa.date32()).toDartList(), [DateTime.utc(2019, 12, 31)]);
     });
 
     test('date64 to date32 keeps Arrow truncation semantics', () {
@@ -433,7 +424,7 @@ void main() {
   });
 
   // Expected values: PyArrow 26.0.0 `pa.scalar(-0.0)` / `pa.scalar(-inf)`
-  // infer double; web-relevant, also hold on the VM.
+  // infer double.
   group('host numbers', () {
     test('non-finite numbers and negative zero infer float64', () {
       expect(pa.scalar(double.negativeInfinity).type, pa.float64());
@@ -455,22 +446,10 @@ void main() {
     });
 
     // PyArrow 26: pa.array([1e300]).type, [-1e300], [1e19], [1e20] -> double.
-    // On JS platforms the literal 1e19 is the integer 10^19 (< 2^64), the same
-    // value as BigInt 10^19 on the VM, which is out of int64 range and raises
-    // ArrowInvalid there too (PyArrow raises OverflowError for 10**19).
     test('whole doubles outside the 64-bit domain infer float64', () {
-      for (final v in [1e300, -1e300, 1e20]) {
+      for (final v in [1e300, -1e300, 1e19, 1e20]) {
         expect(pa.array([v]).type, pa.float64(), reason: '$v');
         expect(pa.scalar(v).type, pa.float64(), reason: '$v');
-      }
-      if (identical(0, 0.0)) {
-        expect(() => pa.array([1e19]), throwsA(isA<pa.ArrowInvalid>()));
-        expect(
-          () => pa.array([BigInt.parse('10000000000000000000')]),
-          throwsA(isA<pa.ArrowInvalid>()),
-        );
-      } else {
-        expect(pa.array([1e19]).type, pa.float64());
       }
     });
   });
@@ -539,7 +518,7 @@ void main() {
   // Expected values: PyArrow 26.0.0
   // `pa.array([0], pa.timestamp('us', tz=z)).cast(pa.date32())`.
   group('timestamp to date time zones', () {
-    test('match Arrow wherever no time zone database is needed', () {
+    test('match Arrow for fixed offsets, IANA names and invalid zones', () {
       final accepted = {
         '+05:30': DateTime.utc(1970),
         '-05:30': DateTime.utc(1969, 12, 31),
@@ -577,14 +556,20 @@ void main() {
           reason: zone,
         );
       }
-      // PyArrow accepts America/New_York, EST and rejects utc, Z, Foo; both
-      // need its time zone database.
-      for (final zone in ['America/New_York', 'EST', 'utc', 'Z', 'Foo']) {
+      // PyArrow resolves America/New_York and EST through its tz database
+      // and rejects utc, Z and Foo.
+      for (final zone in ['America/New_York', 'EST']) {
+        final array = pa.array([0], type: pa.timestamp('us', tz: zone));
+        expect(array.cast(pa.date32()).toDartList(), [
+          DateTime.utc(1969, 12, 31),
+        ], reason: zone);
+      }
+      for (final zone in ['utc', 'Z', 'Foo']) {
         expect(
           () => pa
               .array([0], type: pa.timestamp('us', tz: zone))
               .cast(pa.date32()),
-          throwsUnsupportedError,
+          throwsA(isA<pa.ArrowInvalid>()),
           reason: zone,
         );
       }

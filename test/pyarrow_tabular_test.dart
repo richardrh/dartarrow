@@ -101,7 +101,8 @@ void main() {
       pa.Table.fromBatches([batch]).renameColumns(['y']).schema.metadata,
       isNull,
     );
-    expect(pa.RecordBatch.fromDartList([<String, Object?>{}, {}]).numRows, 2);
+    // PyArrow 26: rows come from columns, so no keys means no rows.
+    expect(pa.RecordBatch.fromDartList([<String, Object?>{}, {}]).numRows, 0);
   });
   test('nullable-generic native containers and lazy scalars preserve chunk behavior', () {
     final columns = <String, Object?>{
@@ -154,7 +155,6 @@ void main() {
     expect(chunks.scalars.map((s) => s.asDart()), [1, null, 3]);
   });
   test('logical length sums reject overflow without materializing rows', () {
-    // Parsed, not literal: dart2js cannot compile integers beyond 2^53.
     final maxInt64 = int.parse('9223372036854775807');
     final huge = pa.Array.fromBuffers(pa.nullType(), maxInt64, []);
     expect(pa.chunkedArray([huge]).length, maxInt64);
@@ -178,7 +178,7 @@ void main() {
       () => pa.Table.fromBatches([zeroColumns, zeroColumns, zeroColumns]),
       throwsA(isA<pa.ArrowInvalid>()),
     );
-  }, testOn: '!js');
+  });
   test('native primitive encoding owns bytes and preserves valid values', () {
     final bytes = Uint8List.fromList([128, 255]);
     final binary = pa.array([bytes], type: pa.binary());

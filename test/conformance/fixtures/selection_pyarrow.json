@@ -1,0 +1,10152 @@
+[
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      3,
+      null
+     ],
+     "b": [
+      "z",
+      "c",
+      null
+     ]
+    },
+    "layout": [
+     [
+      3
+     ],
+     [
+      3
+     ]
+    ],
+    "metadata": {
+     "k": "v"
+    },
+    "rows": 3
+   }
+  },
+  "id": "t1.take.list",
+  "input": {
+   "indices": [
+    4,
+    0,
+    null
+   ],
+   "op": "take",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      3
+     ],
+     "b": [
+      "a",
+      "c"
+     ]
+    },
+    "layout": [
+     [
+      2
+     ],
+     [
+      2
+     ]
+    ],
+    "metadata": {
+     "k": "v"
+    },
+    "rows": 2
+   }
+  },
+  "id": "t1.take.array",
+  "input": {
+   "indices": {
+    "array": [
+     1,
+     0
+    ],
+    "type": "int64"
+   },
+   "op": "take",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      3,
+      1,
+      null
+     ],
+     "b": [
+      "c",
+      "a",
+      null
+     ]
+    },
+    "layout": [
+     [
+      2,
+      1
+     ],
+     [
+      2,
+      1
+     ]
+    ],
+    "metadata": {
+     "k": "v"
+    },
+    "rows": 3
+   }
+  },
+  "id": "t1.take.chunked",
+  "input": {
+   "indices": {
+    "chunks": [
+     [
+      0,
+      1
+     ],
+     [
+      2
+     ]
+    ],
+    "type": "int64"
+   },
+   "op": "take",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "RangeError"
+  },
+  "id": "t1.take.oob",
+  "input": {
+   "indices": [
+    5
+   ],
+   "op": "take",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "RangeError"
+  },
+  "id": "t1.take.negative",
+  "input": {
+   "indices": [
+    -1
+   ],
+   "op": "take",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "ArrowNotImplementedError"
+  },
+  "id": "t1.take.float",
+  "input": {
+   "indices": {
+    "array": [
+     0.0
+    ],
+    "type": "float64"
+   },
+   "op": "take",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      3,
+      2,
+      1
+     ],
+     "b": [
+      "c",
+      "b",
+      "z"
+     ]
+    },
+    "layout": [
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      2
+     ]
+    ],
+    "metadata": {
+     "k": "v"
+    },
+    "rows": 3
+   }
+  },
+  "id": "t1.filter.list",
+  "input": {
+   "mask": [
+    true,
+    false,
+    null,
+    true,
+    true
+   ],
+   "op": "filter",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      3,
+      null,
+      2,
+      1
+     ],
+     "b": [
+      "c",
+      null,
+      "b",
+      "z"
+     ]
+    },
+    "layout": [
+     [
+      1,
+      1,
+      2
+     ],
+     [
+      1,
+      1,
+      2
+     ]
+    ],
+    "metadata": {
+     "k": "v"
+    },
+    "rows": 4
+   }
+  },
+  "id": "t1.filter.emit",
+  "input": {
+   "behavior": "emit_null",
+   "mask": [
+    true,
+    false,
+    null,
+    true,
+    true
+   ],
+   "op": "filter",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [],
+     "b": []
+    },
+    "layout": [
+     [],
+     []
+    ],
+    "metadata": {
+     "k": "v"
+    },
+    "rows": 0
+   }
+  },
+  "id": "t1.filter.none",
+  "input": {
+   "mask": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "op": "filter",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      3,
+      1,
+      null,
+      2,
+      1
+     ],
+     "b": [
+      "c",
+      "a",
+      null,
+      "b",
+      "z"
+     ]
+    },
+    "layout": [
+     [
+      1,
+      2,
+      2
+     ],
+     [
+      1,
+      2,
+      2
+     ]
+    ],
+    "metadata": {
+     "k": "v"
+    },
+    "rows": 5
+   }
+  },
+  "id": "t1.filter.all",
+  "input": {
+   "mask": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "op": "filter",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      3,
+      null,
+      2,
+      1
+     ],
+     "b": [
+      "c",
+      null,
+      "b",
+      "z"
+     ]
+    },
+    "layout": [
+     [
+      1,
+      1,
+      2
+     ],
+     [
+      1,
+      1,
+      2
+     ]
+    ],
+    "metadata": {
+     "k": "v"
+    },
+    "rows": 4
+   }
+  },
+  "id": "t1.filter.chunked",
+  "input": {
+   "mask": {
+    "chunks": [
+     [
+      true
+     ],
+     [
+      false,
+      true,
+      true,
+      true
+     ]
+    ],
+    "type": "bool"
+   },
+   "op": "filter",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "ArrowInvalid"
+  },
+  "id": "t1.filter.badlen",
+  "input": {
+   "mask": [
+    true
+   ],
+   "op": "filter",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "ArgumentError"
+  },
+  "id": "t1.filter.badbehavior",
+  "input": {
+   "behavior": "x",
+   "mask": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "op": "filter",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "ArrowNotImplementedError"
+  },
+  "id": "t1.filter.intmask",
+  "input": {
+   "mask": {
+    "array": [
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "type": "int64"
+   },
+   "op": "filter",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      3,
+      1,
+      2,
+      1
+     ],
+     "b": [
+      "c",
+      "a",
+      "b",
+      "z"
+     ]
+    },
+    "layout": [
+     [
+      1,
+      1,
+      2
+     ],
+     [
+      1,
+      1,
+      2
+     ]
+    ],
+    "metadata": {
+     "k": "v"
+    },
+    "rows": 4
+   }
+  },
+  "id": "t1.drop_null",
+  "input": {
+   "op": "drop_null",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      1,
+      2,
+      3,
+      null
+     ],
+     "b": [
+      "a",
+      "z",
+      "b",
+      "c",
+      null
+     ]
+    },
+    "layout": [
+     [
+      5
+     ],
+     [
+      5
+     ]
+    ],
+    "metadata": {
+     "k": "v"
+    },
+    "rows": 5
+   }
+  },
+  "id": "t1.sort.name",
+  "input": {
+   "op": "sort_by",
+   "sorting": "a",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      3,
+      2,
+      1,
+      1,
+      null
+     ],
+     "b": [
+      "c",
+      "b",
+      "a",
+      "z",
+      null
+     ]
+    },
+    "layout": [
+     [
+      5
+     ],
+     [
+      5
+     ]
+    ],
+    "metadata": {
+     "k": "v"
+    },
+    "rows": 5
+   }
+  },
+  "id": "t1.sort.desc",
+  "input": {
+   "op": "sort_by",
+   "sorting": [
+    [
+     "a",
+     "descending"
+    ]
+   ],
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      null,
+      1,
+      1,
+      2,
+      3
+     ],
+     "b": [
+      null,
+      "a",
+      "z",
+      "b",
+      "c"
+     ]
+    },
+    "layout": [
+     [
+      5
+     ],
+     [
+      5
+     ]
+    ],
+    "metadata": {
+     "k": "v"
+    },
+    "rows": 5
+   }
+  },
+  "id": "t1.sort.start",
+  "input": {
+   "op": "sort_by",
+   "sorting": [
+    [
+     "a",
+     "ascending",
+     "at_start"
+    ]
+   ],
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      null,
+      1,
+      1,
+      2,
+      3
+     ],
+     "b": [
+      null,
+      "a",
+      "z",
+      "b",
+      "c"
+     ]
+    },
+    "layout": [
+     [
+      5
+     ],
+     [
+      5
+     ]
+    ],
+    "metadata": {
+     "k": "v"
+    },
+    "rows": 5
+   }
+  },
+  "id": "t1.sort.kw",
+  "input": {
+   "op": "sort_by",
+   "placement": "at_start",
+   "sorting": [
+    [
+     "a",
+     "ascending"
+    ]
+   ],
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      null,
+      1,
+      1,
+      2,
+      3
+     ],
+     "b": [
+      null,
+      "a",
+      "z",
+      "b",
+      "c"
+     ]
+    },
+    "layout": [
+     [
+      5
+     ],
+     [
+      5
+     ]
+    ],
+    "metadata": {
+     "k": "v"
+    },
+    "rows": 5
+   }
+  },
+  "id": "t1.sort.kw_overrides",
+  "input": {
+   "op": "sort_by",
+   "placement": "at_start",
+   "sorting": [
+    [
+     "a",
+     "ascending",
+     "at_end"
+    ]
+   ],
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      3,
+      2,
+      1,
+      null
+     ],
+     "b": [
+      "z",
+      "c",
+      "b",
+      "a",
+      null
+     ]
+    },
+    "layout": [
+     [
+      5
+     ],
+     [
+      5
+     ]
+    ],
+    "metadata": {
+     "k": "v"
+    },
+    "rows": 5
+   }
+  },
+  "id": "t1.sort.two",
+  "input": {
+   "op": "sort_by",
+   "sorting": [
+    [
+     "b",
+     "descending"
+    ],
+    [
+     "a",
+     "ascending"
+    ]
+   ],
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "ArrowInvalid"
+  },
+  "id": "t1.sort.empty",
+  "input": {
+   "op": "sort_by",
+   "sorting": [],
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "ArrowInvalid"
+  },
+  "id": "t1.sort.missing",
+  "input": {
+   "op": "sort_by",
+   "sorting": "q",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "ArgumentError"
+  },
+  "id": "t1.sort.badorder",
+  "input": {
+   "op": "sort_by",
+   "sorting": [
+    [
+     "a",
+     "up"
+    ]
+   ],
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "ArgumentError"
+  },
+  "id": "t1.sort.badplacement",
+  "input": {
+   "op": "sort_by",
+   "sorting": [
+    [
+     "a",
+     "ascending",
+     "mid"
+    ]
+   ],
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      3,
+      2,
+      1,
+      null
+     ],
+     "b": [
+      "z",
+      "c",
+      "b",
+      "a",
+      null
+     ]
+    },
+    "layout": [
+     [
+      5
+     ],
+     [
+      5
+     ]
+    ],
+    "metadata": {
+     "k": "v"
+    },
+    "rows": 5
+   }
+  },
+  "id": "t1.sort.index",
+  "input": {
+   "op": "sort_by",
+   "sorting": [
+    [
+     1,
+     "descending"
+    ]
+   ],
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      3,
+      null
+     ],
+     "b": [
+      "z",
+      "c",
+      null
+     ]
+    },
+    "layout": null,
+    "metadata": {
+     "k": "v"
+    },
+    "rows": 3
+   }
+  },
+  "id": "b1.take.list",
+  "input": {
+   "indices": [
+    4,
+    0,
+    null
+   ],
+   "op": "take",
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      3
+     ],
+     "b": [
+      "a",
+      "c"
+     ]
+    },
+    "layout": null,
+    "metadata": {
+     "k": "v"
+    },
+    "rows": 2
+   }
+  },
+  "id": "b1.take.array",
+  "input": {
+   "indices": {
+    "array": [
+     1,
+     0
+    ],
+    "type": "int64"
+   },
+   "op": "take",
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "ArrowNotImplementedError"
+  },
+  "id": "b1.take.chunked",
+  "input": {
+   "indices": {
+    "chunks": [
+     [
+      0,
+      1
+     ],
+     [
+      2
+     ]
+    ],
+    "type": "int64"
+   },
+   "op": "take",
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "RangeError"
+  },
+  "id": "b1.take.oob",
+  "input": {
+   "indices": [
+    5
+   ],
+   "op": "take",
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "RangeError"
+  },
+  "id": "b1.take.negative",
+  "input": {
+   "indices": [
+    -1
+   ],
+   "op": "take",
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "ArrowNotImplementedError"
+  },
+  "id": "b1.take.float",
+  "input": {
+   "indices": {
+    "array": [
+     0.0
+    ],
+    "type": "float64"
+   },
+   "op": "take",
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      3,
+      2,
+      1
+     ],
+     "b": [
+      "c",
+      "b",
+      "z"
+     ]
+    },
+    "layout": null,
+    "metadata": {
+     "k": "v"
+    },
+    "rows": 3
+   }
+  },
+  "id": "b1.filter.list",
+  "input": {
+   "mask": [
+    true,
+    false,
+    null,
+    true,
+    true
+   ],
+   "op": "filter",
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      3,
+      null,
+      2,
+      1
+     ],
+     "b": [
+      "c",
+      null,
+      "b",
+      "z"
+     ]
+    },
+    "layout": null,
+    "metadata": {
+     "k": "v"
+    },
+    "rows": 4
+   }
+  },
+  "id": "b1.filter.emit",
+  "input": {
+   "behavior": "emit_null",
+   "mask": [
+    true,
+    false,
+    null,
+    true,
+    true
+   ],
+   "op": "filter",
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [],
+     "b": []
+    },
+    "layout": null,
+    "metadata": {
+     "k": "v"
+    },
+    "rows": 0
+   }
+  },
+  "id": "b1.filter.none",
+  "input": {
+   "mask": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "op": "filter",
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      3,
+      1,
+      null,
+      2,
+      1
+     ],
+     "b": [
+      "c",
+      "a",
+      null,
+      "b",
+      "z"
+     ]
+    },
+    "layout": null,
+    "metadata": {
+     "k": "v"
+    },
+    "rows": 5
+   }
+  },
+  "id": "b1.filter.all",
+  "input": {
+   "mask": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "op": "filter",
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      3,
+      null,
+      2,
+      1
+     ],
+     "b": [
+      "c",
+      null,
+      "b",
+      "z"
+     ]
+    },
+    "layout": null,
+    "metadata": {
+     "k": "v"
+    },
+    "rows": 4
+   }
+  },
+  "id": "b1.filter.chunked",
+  "input": {
+   "mask": {
+    "chunks": [
+     [
+      true
+     ],
+     [
+      false,
+      true,
+      true,
+      true
+     ]
+    ],
+    "type": "bool"
+   },
+   "op": "filter",
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "ArrowInvalid"
+  },
+  "id": "b1.filter.badlen",
+  "input": {
+   "mask": [
+    true
+   ],
+   "op": "filter",
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "ArgumentError"
+  },
+  "id": "b1.filter.badbehavior",
+  "input": {
+   "behavior": "x",
+   "mask": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "op": "filter",
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "ArrowNotImplementedError"
+  },
+  "id": "b1.filter.intmask",
+  "input": {
+   "mask": {
+    "array": [
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "type": "int64"
+   },
+   "op": "filter",
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      3,
+      1,
+      2,
+      1
+     ],
+     "b": [
+      "c",
+      "a",
+      "b",
+      "z"
+     ]
+    },
+    "layout": null,
+    "metadata": {
+     "k": "v"
+    },
+    "rows": 4
+   }
+  },
+  "id": "b1.drop_null",
+  "input": {
+   "op": "drop_null",
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      1,
+      2,
+      3,
+      null
+     ],
+     "b": [
+      "a",
+      "z",
+      "b",
+      "c",
+      null
+     ]
+    },
+    "layout": null,
+    "metadata": {
+     "k": "v"
+    },
+    "rows": 5
+   }
+  },
+  "id": "b1.sort.name",
+  "input": {
+   "op": "sort_by",
+   "sorting": "a",
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      3,
+      2,
+      1,
+      1,
+      null
+     ],
+     "b": [
+      "c",
+      "b",
+      "a",
+      "z",
+      null
+     ]
+    },
+    "layout": null,
+    "metadata": {
+     "k": "v"
+    },
+    "rows": 5
+   }
+  },
+  "id": "b1.sort.desc",
+  "input": {
+   "op": "sort_by",
+   "sorting": [
+    [
+     "a",
+     "descending"
+    ]
+   ],
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      null,
+      1,
+      1,
+      2,
+      3
+     ],
+     "b": [
+      null,
+      "a",
+      "z",
+      "b",
+      "c"
+     ]
+    },
+    "layout": null,
+    "metadata": {
+     "k": "v"
+    },
+    "rows": 5
+   }
+  },
+  "id": "b1.sort.start",
+  "input": {
+   "op": "sort_by",
+   "sorting": [
+    [
+     "a",
+     "ascending",
+     "at_start"
+    ]
+   ],
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      null,
+      1,
+      1,
+      2,
+      3
+     ],
+     "b": [
+      null,
+      "a",
+      "z",
+      "b",
+      "c"
+     ]
+    },
+    "layout": null,
+    "metadata": {
+     "k": "v"
+    },
+    "rows": 5
+   }
+  },
+  "id": "b1.sort.kw",
+  "input": {
+   "op": "sort_by",
+   "placement": "at_start",
+   "sorting": [
+    [
+     "a",
+     "ascending"
+    ]
+   ],
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      null,
+      1,
+      1,
+      2,
+      3
+     ],
+     "b": [
+      null,
+      "a",
+      "z",
+      "b",
+      "c"
+     ]
+    },
+    "layout": null,
+    "metadata": {
+     "k": "v"
+    },
+    "rows": 5
+   }
+  },
+  "id": "b1.sort.kw_overrides",
+  "input": {
+   "op": "sort_by",
+   "placement": "at_start",
+   "sorting": [
+    [
+     "a",
+     "ascending",
+     "at_end"
+    ]
+   ],
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      3,
+      2,
+      1,
+      null
+     ],
+     "b": [
+      "z",
+      "c",
+      "b",
+      "a",
+      null
+     ]
+    },
+    "layout": null,
+    "metadata": {
+     "k": "v"
+    },
+    "rows": 5
+   }
+  },
+  "id": "b1.sort.two",
+  "input": {
+   "op": "sort_by",
+   "sorting": [
+    [
+     "b",
+     "descending"
+    ],
+    [
+     "a",
+     "ascending"
+    ]
+   ],
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "ArrowInvalid"
+  },
+  "id": "b1.sort.empty",
+  "input": {
+   "op": "sort_by",
+   "sorting": [],
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "ArrowInvalid"
+  },
+  "id": "b1.sort.missing",
+  "input": {
+   "op": "sort_by",
+   "sorting": "q",
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "ArgumentError"
+  },
+  "id": "b1.sort.badorder",
+  "input": {
+   "op": "sort_by",
+   "sorting": [
+    [
+     "a",
+     "up"
+    ]
+   ],
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "ArgumentError"
+  },
+  "id": "b1.sort.badplacement",
+  "input": {
+   "op": "sort_by",
+   "sorting": [
+    [
+     "a",
+     "ascending",
+     "mid"
+    ]
+   ],
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      3,
+      2,
+      1,
+      null
+     ],
+     "b": [
+      "z",
+      "c",
+      "b",
+      "a",
+      null
+     ]
+    },
+    "layout": null,
+    "metadata": {
+     "k": "v"
+    },
+    "rows": 5
+   }
+  },
+  "id": "b1.sort.index",
+  "input": {
+   "op": "sort_by",
+   "sorting": [
+    [
+     1,
+     "descending"
+    ]
+   ],
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        3,
+        1,
+        null
+       ],
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "c"
+       ],
+       [
+        "a",
+        null,
+        "b",
+        "z"
+       ]
+      ],
+      "name": "b",
+      "type": "string"
+     }
+    ],
+    "metadata": {
+     "k": "v"
+    }
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      6,
+      1,
+      null
+     ],
+     "b": [
+      6,
+      1,
+      null
+     ]
+    },
+    "layout": [
+     [
+      3
+     ],
+     [
+      3
+     ]
+    ],
+    "metadata": null,
+    "rows": 3
+   }
+  },
+  "id": "t2.take.list",
+  "input": {
+   "indices": [
+    5,
+    0,
+    null
+   ],
+   "op": "take",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        2,
+        3,
+        4
+       ],
+       [
+        5,
+        6
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        1,
+        2
+       ],
+       [
+        3,
+        4,
+        5,
+        6
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      2,
+      1
+     ],
+     "b": [
+      2,
+      1
+     ]
+    },
+    "layout": [
+     [
+      2
+     ],
+     [
+      2
+     ]
+    ],
+    "metadata": null,
+    "rows": 2
+   }
+  },
+  "id": "t2.take.array",
+  "input": {
+   "indices": {
+    "array": [
+     1,
+     0
+    ],
+    "type": "int64"
+   },
+   "op": "take",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        2,
+        3,
+        4
+       ],
+       [
+        5,
+        6
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        1,
+        2
+       ],
+       [
+        3,
+        4,
+        5,
+        6
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      2,
+      3
+     ],
+     "b": [
+      1,
+      2,
+      3
+     ]
+    },
+    "layout": [
+     [
+      2,
+      1
+     ],
+     [
+      2,
+      1
+     ]
+    ],
+    "metadata": null,
+    "rows": 3
+   }
+  },
+  "id": "t2.take.chunked",
+  "input": {
+   "indices": {
+    "chunks": [
+     [
+      0,
+      1
+     ],
+     [
+      2
+     ]
+    ],
+    "type": "int64"
+   },
+   "op": "take",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        2,
+        3,
+        4
+       ],
+       [
+        5,
+        6
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        1,
+        2
+       ],
+       [
+        3,
+        4,
+        5,
+        6
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "RangeError"
+  },
+  "id": "t2.take.oob",
+  "input": {
+   "indices": [
+    6
+   ],
+   "op": "take",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        2,
+        3,
+        4
+       ],
+       [
+        5,
+        6
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        1,
+        2
+       ],
+       [
+        3,
+        4,
+        5,
+        6
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "RangeError"
+  },
+  "id": "t2.take.negative",
+  "input": {
+   "indices": [
+    -1
+   ],
+   "op": "take",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        2,
+        3,
+        4
+       ],
+       [
+        5,
+        6
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        1,
+        2
+       ],
+       [
+        3,
+        4,
+        5,
+        6
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "ArrowNotImplementedError"
+  },
+  "id": "t2.take.float",
+  "input": {
+   "indices": {
+    "array": [
+     0.0
+    ],
+    "type": "float64"
+   },
+   "op": "take",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        2,
+        3,
+        4
+       ],
+       [
+        5,
+        6
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        1,
+        2
+       ],
+       [
+        3,
+        4,
+        5,
+        6
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      4,
+      5,
+      6
+     ],
+     "b": [
+      1,
+      4,
+      5,
+      6
+     ]
+    },
+    "layout": [
+     [
+      1,
+      1,
+      2
+     ],
+     [
+      1,
+      1,
+      2
+     ]
+    ],
+    "metadata": null,
+    "rows": 4
+   }
+  },
+  "id": "t2.filter.list",
+  "input": {
+   "mask": [
+    true,
+    false,
+    null,
+    true,
+    true,
+    true
+   ],
+   "op": "filter",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        2,
+        3,
+        4
+       ],
+       [
+        5,
+        6
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        1,
+        2
+       ],
+       [
+        3,
+        4,
+        5,
+        6
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      null,
+      4,
+      5,
+      6
+     ],
+     "b": [
+      1,
+      null,
+      4,
+      5,
+      6
+     ]
+    },
+    "layout": [
+     [
+      1,
+      2,
+      2
+     ],
+     [
+      1,
+      2,
+      2
+     ]
+    ],
+    "metadata": null,
+    "rows": 5
+   }
+  },
+  "id": "t2.filter.emit",
+  "input": {
+   "behavior": "emit_null",
+   "mask": [
+    true,
+    false,
+    null,
+    true,
+    true,
+    true
+   ],
+   "op": "filter",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        2,
+        3,
+        4
+       ],
+       [
+        5,
+        6
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        1,
+        2
+       ],
+       [
+        3,
+        4,
+        5,
+        6
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [],
+     "b": []
+    },
+    "layout": [
+     [],
+     []
+    ],
+    "metadata": null,
+    "rows": 0
+   }
+  },
+  "id": "t2.filter.none",
+  "input": {
+   "mask": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "op": "filter",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        2,
+        3,
+        4
+       ],
+       [
+        5,
+        6
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        1,
+        2
+       ],
+       [
+        3,
+        4,
+        5,
+        6
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "b": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "layout": [
+     [
+      2,
+      2,
+      2
+     ],
+     [
+      2,
+      2,
+      2
+     ]
+    ],
+    "metadata": null,
+    "rows": 6
+   }
+  },
+  "id": "t2.filter.all",
+  "input": {
+   "mask": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "op": "filter",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        2,
+        3,
+        4
+       ],
+       [
+        5,
+        6
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        1,
+        2
+       ],
+       [
+        3,
+        4,
+        5,
+        6
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      3,
+      4,
+      5,
+      6
+     ],
+     "b": [
+      1,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "layout": [
+     [
+      1,
+      2,
+      2
+     ],
+     [
+      1,
+      2,
+      2
+     ]
+    ],
+    "metadata": null,
+    "rows": 5
+   }
+  },
+  "id": "t2.filter.chunked",
+  "input": {
+   "mask": {
+    "chunks": [
+     [
+      true
+     ],
+     [
+      false,
+      true,
+      true,
+      true,
+      true
+     ]
+    ],
+    "type": "bool"
+   },
+   "op": "filter",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        2,
+        3,
+        4
+       ],
+       [
+        5,
+        6
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        1,
+        2
+       ],
+       [
+        3,
+        4,
+        5,
+        6
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "ArrowInvalid"
+  },
+  "id": "t2.filter.badlen",
+  "input": {
+   "mask": [
+    true
+   ],
+   "op": "filter",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        2,
+        3,
+        4
+       ],
+       [
+        5,
+        6
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        1,
+        2
+       ],
+       [
+        3,
+        4,
+        5,
+        6
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "ArgumentError"
+  },
+  "id": "t2.filter.badbehavior",
+  "input": {
+   "behavior": "x",
+   "mask": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "op": "filter",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        2,
+        3,
+        4
+       ],
+       [
+        5,
+        6
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        1,
+        2
+       ],
+       [
+        3,
+        4,
+        5,
+        6
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "ArrowNotImplementedError"
+  },
+  "id": "t2.filter.intmask",
+  "input": {
+   "mask": {
+    "array": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "type": "int64"
+   },
+   "op": "filter",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        2,
+        3,
+        4
+       ],
+       [
+        5,
+        6
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        1,
+        2
+       ],
+       [
+        3,
+        4,
+        5,
+        6
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "b": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "layout": [
+     [
+      4,
+      2
+     ],
+     [
+      2,
+      4
+     ]
+    ],
+    "metadata": null,
+    "rows": 6
+   }
+  },
+  "id": "t2.drop_null",
+  "input": {
+   "op": "drop_null",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        2,
+        3,
+        4
+       ],
+       [
+        5,
+        6
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        1,
+        2
+       ],
+       [
+        3,
+        4,
+        5,
+        6
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "b": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "layout": [
+     [
+      6
+     ],
+     [
+      6
+     ]
+    ],
+    "metadata": null,
+    "rows": 6
+   }
+  },
+  "id": "t2.sort.name",
+  "input": {
+   "op": "sort_by",
+   "sorting": "a",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        2,
+        3,
+        4
+       ],
+       [
+        5,
+        6
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        1,
+        2
+       ],
+       [
+        3,
+        4,
+        5,
+        6
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      6,
+      5,
+      4,
+      3,
+      2,
+      1
+     ],
+     "b": [
+      6,
+      5,
+      4,
+      3,
+      2,
+      1
+     ]
+    },
+    "layout": [
+     [
+      6
+     ],
+     [
+      6
+     ]
+    ],
+    "metadata": null,
+    "rows": 6
+   }
+  },
+  "id": "t2.sort.desc",
+  "input": {
+   "op": "sort_by",
+   "sorting": [
+    [
+     "a",
+     "descending"
+    ]
+   ],
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        2,
+        3,
+        4
+       ],
+       [
+        5,
+        6
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        1,
+        2
+       ],
+       [
+        3,
+        4,
+        5,
+        6
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "b": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "layout": [
+     [
+      6
+     ],
+     [
+      6
+     ]
+    ],
+    "metadata": null,
+    "rows": 6
+   }
+  },
+  "id": "t2.sort.start",
+  "input": {
+   "op": "sort_by",
+   "sorting": [
+    [
+     "a",
+     "ascending",
+     "at_start"
+    ]
+   ],
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        2,
+        3,
+        4
+       ],
+       [
+        5,
+        6
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        1,
+        2
+       ],
+       [
+        3,
+        4,
+        5,
+        6
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "b": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "layout": [
+     [
+      6
+     ],
+     [
+      6
+     ]
+    ],
+    "metadata": null,
+    "rows": 6
+   }
+  },
+  "id": "t2.sort.kw",
+  "input": {
+   "op": "sort_by",
+   "placement": "at_start",
+   "sorting": [
+    [
+     "a",
+     "ascending"
+    ]
+   ],
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        2,
+        3,
+        4
+       ],
+       [
+        5,
+        6
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        1,
+        2
+       ],
+       [
+        3,
+        4,
+        5,
+        6
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "b": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "layout": [
+     [
+      6
+     ],
+     [
+      6
+     ]
+    ],
+    "metadata": null,
+    "rows": 6
+   }
+  },
+  "id": "t2.sort.kw_overrides",
+  "input": {
+   "op": "sort_by",
+   "placement": "at_start",
+   "sorting": [
+    [
+     "a",
+     "ascending",
+     "at_end"
+    ]
+   ],
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        2,
+        3,
+        4
+       ],
+       [
+        5,
+        6
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        1,
+        2
+       ],
+       [
+        3,
+        4,
+        5,
+        6
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      6,
+      5,
+      4,
+      3,
+      2,
+      1
+     ],
+     "b": [
+      6,
+      5,
+      4,
+      3,
+      2,
+      1
+     ]
+    },
+    "layout": [
+     [
+      6
+     ],
+     [
+      6
+     ]
+    ],
+    "metadata": null,
+    "rows": 6
+   }
+  },
+  "id": "t2.sort.two",
+  "input": {
+   "op": "sort_by",
+   "sorting": [
+    [
+     "b",
+     "descending"
+    ],
+    [
+     "a",
+     "ascending"
+    ]
+   ],
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        2,
+        3,
+        4
+       ],
+       [
+        5,
+        6
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        1,
+        2
+       ],
+       [
+        3,
+        4,
+        5,
+        6
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "ArrowInvalid"
+  },
+  "id": "t2.sort.empty",
+  "input": {
+   "op": "sort_by",
+   "sorting": [],
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        2,
+        3,
+        4
+       ],
+       [
+        5,
+        6
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        1,
+        2
+       ],
+       [
+        3,
+        4,
+        5,
+        6
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "ArrowInvalid"
+  },
+  "id": "t2.sort.missing",
+  "input": {
+   "op": "sort_by",
+   "sorting": "q",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        2,
+        3,
+        4
+       ],
+       [
+        5,
+        6
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        1,
+        2
+       ],
+       [
+        3,
+        4,
+        5,
+        6
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "ArgumentError"
+  },
+  "id": "t2.sort.badorder",
+  "input": {
+   "op": "sort_by",
+   "sorting": [
+    [
+     "a",
+     "up"
+    ]
+   ],
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        2,
+        3,
+        4
+       ],
+       [
+        5,
+        6
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        1,
+        2
+       ],
+       [
+        3,
+        4,
+        5,
+        6
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "ArgumentError"
+  },
+  "id": "t2.sort.badplacement",
+  "input": {
+   "op": "sort_by",
+   "sorting": [
+    [
+     "a",
+     "ascending",
+     "mid"
+    ]
+   ],
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        2,
+        3,
+        4
+       ],
+       [
+        5,
+        6
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        1,
+        2
+       ],
+       [
+        3,
+        4,
+        5,
+        6
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      6,
+      5,
+      4,
+      3,
+      2,
+      1
+     ],
+     "b": [
+      6,
+      5,
+      4,
+      3,
+      2,
+      1
+     ]
+    },
+    "layout": [
+     [
+      6
+     ],
+     [
+      6
+     ]
+    ],
+    "metadata": null,
+    "rows": 6
+   }
+  },
+  "id": "t2.sort.index",
+  "input": {
+   "op": "sort_by",
+   "sorting": [
+    [
+     1,
+     "descending"
+    ]
+   ],
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        2,
+        3,
+        4
+       ],
+       [
+        5,
+        6
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        1,
+        2
+       ],
+       [
+        3,
+        4,
+        5,
+        6
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      2,
+      1,
+      null
+     ],
+     "b": [
+      null,
+      null,
+      null
+     ],
+     "s": [
+      "a",
+      "b",
+      null
+     ]
+    },
+    "layout": [
+     [
+      3
+     ],
+     [
+      3
+     ],
+     [
+      3
+     ]
+    ],
+    "metadata": null,
+    "rows": 3
+   }
+  },
+  "id": "tk.take.list",
+  "input": {
+   "indices": [
+    3,
+    0,
+    null
+   ],
+   "op": "take",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      1
+     ],
+     "b": [
+      2,
+      null
+     ],
+     "s": [
+      "a",
+      "b"
+     ]
+    },
+    "layout": [
+     [
+      2
+     ],
+     [
+      2
+     ],
+     [
+      2
+     ]
+    ],
+    "metadata": null,
+    "rows": 2
+   }
+  },
+  "id": "tk.take.array",
+  "input": {
+   "indices": {
+    "array": [
+     1,
+     0
+    ],
+    "type": "int64"
+   },
+   "op": "take",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      1,
+      1
+     ],
+     "b": [
+      null,
+      2,
+      1
+     ],
+     "s": [
+      "b",
+      "a",
+      null
+     ]
+    },
+    "layout": [
+     [
+      2,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      2,
+      1
+     ]
+    ],
+    "metadata": null,
+    "rows": 3
+   }
+  },
+  "id": "tk.take.chunked",
+  "input": {
+   "indices": {
+    "chunks": [
+     [
+      0,
+      1
+     ],
+     [
+      2
+     ]
+    ],
+    "type": "int64"
+   },
+   "op": "take",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "RangeError"
+  },
+  "id": "tk.take.oob",
+  "input": {
+   "indices": [
+    4
+   ],
+   "op": "take",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "RangeError"
+  },
+  "id": "tk.take.negative",
+  "input": {
+   "indices": [
+    -1
+   ],
+   "op": "take",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "ArrowNotImplementedError"
+  },
+  "id": "tk.take.float",
+  "input": {
+   "indices": {
+    "array": [
+     0.0
+    ],
+    "type": "float64"
+   },
+   "op": "take",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      2
+     ],
+     "b": [
+      null,
+      null
+     ],
+     "s": [
+      "b",
+      "a"
+     ]
+    },
+    "layout": [
+     [
+      2
+     ],
+     [
+      2
+     ],
+     [
+      2
+     ]
+    ],
+    "metadata": null,
+    "rows": 2
+   }
+  },
+  "id": "tk.filter.list",
+  "input": {
+   "mask": [
+    true,
+    false,
+    null,
+    true
+   ],
+   "op": "filter",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      null,
+      2
+     ],
+     "b": [
+      null,
+      null,
+      null
+     ],
+     "s": [
+      "b",
+      null,
+      "a"
+     ]
+    },
+    "layout": [
+     [
+      3
+     ],
+     [
+      3
+     ],
+     [
+      3
+     ]
+    ],
+    "metadata": null,
+    "rows": 3
+   }
+  },
+  "id": "tk.filter.emit",
+  "input": {
+   "behavior": "emit_null",
+   "mask": [
+    true,
+    false,
+    null,
+    true
+   ],
+   "op": "filter",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [],
+     "b": [],
+     "s": []
+    },
+    "layout": [
+     [],
+     [],
+     []
+    ],
+    "metadata": null,
+    "rows": 0
+   }
+  },
+  "id": "tk.filter.none",
+  "input": {
+   "mask": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "op": "filter",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      1,
+      1,
+      2
+     ],
+     "b": [
+      null,
+      2,
+      1,
+      null
+     ],
+     "s": [
+      "b",
+      "a",
+      null,
+      "a"
+     ]
+    },
+    "layout": [
+     [
+      4
+     ],
+     [
+      4
+     ],
+     [
+      4
+     ]
+    ],
+    "metadata": null,
+    "rows": 4
+   }
+  },
+  "id": "tk.filter.all",
+  "input": {
+   "mask": [
+    true,
+    true,
+    true,
+    true
+   ],
+   "op": "filter",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      1,
+      2
+     ],
+     "b": [
+      null,
+      1,
+      null
+     ],
+     "s": [
+      "b",
+      null,
+      "a"
+     ]
+    },
+    "layout": [
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      2
+     ]
+    ],
+    "metadata": null,
+    "rows": 3
+   }
+  },
+  "id": "tk.filter.chunked",
+  "input": {
+   "mask": {
+    "chunks": [
+     [
+      true
+     ],
+     [
+      false,
+      true,
+      true
+     ]
+    ],
+    "type": "bool"
+   },
+   "op": "filter",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "ArrowInvalid"
+  },
+  "id": "tk.filter.badlen",
+  "input": {
+   "mask": [
+    true
+   ],
+   "op": "filter",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "ArgumentError"
+  },
+  "id": "tk.filter.badbehavior",
+  "input": {
+   "behavior": "x",
+   "mask": [
+    true,
+    true,
+    true,
+    true
+   ],
+   "op": "filter",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "ArrowNotImplementedError"
+  },
+  "id": "tk.filter.intmask",
+  "input": {
+   "mask": {
+    "array": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "type": "int64"
+   },
+   "op": "filter",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1
+     ],
+     "b": [
+      2
+     ],
+     "s": [
+      "a"
+     ]
+    },
+    "layout": [
+     [
+      1
+     ],
+     [
+      1
+     ],
+     [
+      1
+     ]
+    ],
+    "metadata": null,
+    "rows": 1
+   }
+  },
+  "id": "tk.drop_null",
+  "input": {
+   "op": "drop_null",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      1,
+      1,
+      2
+     ],
+     "b": [
+      null,
+      2,
+      1,
+      null
+     ],
+     "s": [
+      "b",
+      "a",
+      null,
+      "a"
+     ]
+    },
+    "layout": [
+     [
+      4
+     ],
+     [
+      4
+     ],
+     [
+      4
+     ]
+    ],
+    "metadata": null,
+    "rows": 4
+   }
+  },
+  "id": "tk.sort.name",
+  "input": {
+   "op": "sort_by",
+   "sorting": "a",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      2,
+      1,
+      1,
+      1
+     ],
+     "b": [
+      null,
+      null,
+      2,
+      1
+     ],
+     "s": [
+      "a",
+      "b",
+      "a",
+      null
+     ]
+    },
+    "layout": [
+     [
+      4
+     ],
+     [
+      4
+     ],
+     [
+      4
+     ]
+    ],
+    "metadata": null,
+    "rows": 4
+   }
+  },
+  "id": "tk.sort.desc",
+  "input": {
+   "op": "sort_by",
+   "sorting": [
+    [
+     "a",
+     "descending"
+    ]
+   ],
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      1,
+      1,
+      2
+     ],
+     "b": [
+      null,
+      2,
+      1,
+      null
+     ],
+     "s": [
+      "b",
+      "a",
+      null,
+      "a"
+     ]
+    },
+    "layout": [
+     [
+      4
+     ],
+     [
+      4
+     ],
+     [
+      4
+     ]
+    ],
+    "metadata": null,
+    "rows": 4
+   }
+  },
+  "id": "tk.sort.start",
+  "input": {
+   "op": "sort_by",
+   "sorting": [
+    [
+     "a",
+     "ascending",
+     "at_start"
+    ]
+   ],
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      1,
+      1,
+      2
+     ],
+     "b": [
+      null,
+      2,
+      1,
+      null
+     ],
+     "s": [
+      "b",
+      "a",
+      null,
+      "a"
+     ]
+    },
+    "layout": [
+     [
+      4
+     ],
+     [
+      4
+     ],
+     [
+      4
+     ]
+    ],
+    "metadata": null,
+    "rows": 4
+   }
+  },
+  "id": "tk.sort.kw",
+  "input": {
+   "op": "sort_by",
+   "placement": "at_start",
+   "sorting": [
+    [
+     "a",
+     "ascending"
+    ]
+   ],
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      1,
+      1,
+      2
+     ],
+     "b": [
+      null,
+      2,
+      1,
+      null
+     ],
+     "s": [
+      "b",
+      "a",
+      null,
+      "a"
+     ]
+    },
+    "layout": [
+     [
+      4
+     ],
+     [
+      4
+     ],
+     [
+      4
+     ]
+    ],
+    "metadata": null,
+    "rows": 4
+   }
+  },
+  "id": "tk.sort.kw_overrides",
+  "input": {
+   "op": "sort_by",
+   "placement": "at_start",
+   "sorting": [
+    [
+     "a",
+     "ascending",
+     "at_end"
+    ]
+   ],
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      1,
+      1,
+      2
+     ],
+     "b": [
+      2,
+      1,
+      null,
+      null
+     ],
+     "s": [
+      "a",
+      null,
+      "b",
+      "a"
+     ]
+    },
+    "layout": [
+     [
+      4
+     ],
+     [
+      4
+     ],
+     [
+      4
+     ]
+    ],
+    "metadata": null,
+    "rows": 4
+   }
+  },
+  "id": "tk.sort.two",
+  "input": {
+   "op": "sort_by",
+   "sorting": [
+    [
+     "b",
+     "descending"
+    ],
+    [
+     "a",
+     "ascending"
+    ]
+   ],
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "ArrowInvalid"
+  },
+  "id": "tk.sort.empty",
+  "input": {
+   "op": "sort_by",
+   "sorting": [],
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "ArrowInvalid"
+  },
+  "id": "tk.sort.missing",
+  "input": {
+   "op": "sort_by",
+   "sorting": "q",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "ArgumentError"
+  },
+  "id": "tk.sort.badorder",
+  "input": {
+   "op": "sort_by",
+   "sorting": [
+    [
+     "a",
+     "up"
+    ]
+   ],
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "ArgumentError"
+  },
+  "id": "tk.sort.badplacement",
+  "input": {
+   "op": "sort_by",
+   "sorting": [
+    [
+     "a",
+     "ascending",
+     "mid"
+    ]
+   ],
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      1,
+      1,
+      2
+     ],
+     "b": [
+      2,
+      1,
+      null,
+      null
+     ],
+     "s": [
+      "a",
+      null,
+      "b",
+      "a"
+     ]
+    },
+    "layout": [
+     [
+      4
+     ],
+     [
+      4
+     ],
+     [
+      4
+     ]
+    ],
+    "metadata": null,
+    "rows": 4
+   }
+  },
+  "id": "tk.sort.index",
+  "input": {
+   "op": "sort_by",
+   "sorting": [
+    [
+     1,
+     "descending"
+    ]
+   ],
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      2,
+      1,
+      null
+     ],
+     "b": [
+      null,
+      null,
+      null
+     ],
+     "s": [
+      "a",
+      "b",
+      null
+     ]
+    },
+    "layout": null,
+    "metadata": null,
+    "rows": 3
+   }
+  },
+  "id": "bk.take.list",
+  "input": {
+   "indices": [
+    3,
+    0,
+    null
+   ],
+   "op": "take",
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      1
+     ],
+     "b": [
+      2,
+      null
+     ],
+     "s": [
+      "a",
+      "b"
+     ]
+    },
+    "layout": null,
+    "metadata": null,
+    "rows": 2
+   }
+  },
+  "id": "bk.take.array",
+  "input": {
+   "indices": {
+    "array": [
+     1,
+     0
+    ],
+    "type": "int64"
+   },
+   "op": "take",
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "ArrowNotImplementedError"
+  },
+  "id": "bk.take.chunked",
+  "input": {
+   "indices": {
+    "chunks": [
+     [
+      0,
+      1
+     ],
+     [
+      2
+     ]
+    ],
+    "type": "int64"
+   },
+   "op": "take",
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "RangeError"
+  },
+  "id": "bk.take.oob",
+  "input": {
+   "indices": [
+    4
+   ],
+   "op": "take",
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "RangeError"
+  },
+  "id": "bk.take.negative",
+  "input": {
+   "indices": [
+    -1
+   ],
+   "op": "take",
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "ArrowNotImplementedError"
+  },
+  "id": "bk.take.float",
+  "input": {
+   "indices": {
+    "array": [
+     0.0
+    ],
+    "type": "float64"
+   },
+   "op": "take",
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      2
+     ],
+     "b": [
+      null,
+      null
+     ],
+     "s": [
+      "b",
+      "a"
+     ]
+    },
+    "layout": null,
+    "metadata": null,
+    "rows": 2
+   }
+  },
+  "id": "bk.filter.list",
+  "input": {
+   "mask": [
+    true,
+    false,
+    null,
+    true
+   ],
+   "op": "filter",
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      null,
+      2
+     ],
+     "b": [
+      null,
+      null,
+      null
+     ],
+     "s": [
+      "b",
+      null,
+      "a"
+     ]
+    },
+    "layout": null,
+    "metadata": null,
+    "rows": 3
+   }
+  },
+  "id": "bk.filter.emit",
+  "input": {
+   "behavior": "emit_null",
+   "mask": [
+    true,
+    false,
+    null,
+    true
+   ],
+   "op": "filter",
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [],
+     "b": [],
+     "s": []
+    },
+    "layout": null,
+    "metadata": null,
+    "rows": 0
+   }
+  },
+  "id": "bk.filter.none",
+  "input": {
+   "mask": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "op": "filter",
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      1,
+      1,
+      2
+     ],
+     "b": [
+      null,
+      2,
+      1,
+      null
+     ],
+     "s": [
+      "b",
+      "a",
+      null,
+      "a"
+     ]
+    },
+    "layout": null,
+    "metadata": null,
+    "rows": 4
+   }
+  },
+  "id": "bk.filter.all",
+  "input": {
+   "mask": [
+    true,
+    true,
+    true,
+    true
+   ],
+   "op": "filter",
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      1,
+      2
+     ],
+     "b": [
+      null,
+      1,
+      null
+     ],
+     "s": [
+      "b",
+      null,
+      "a"
+     ]
+    },
+    "layout": null,
+    "metadata": null,
+    "rows": 3
+   }
+  },
+  "id": "bk.filter.chunked",
+  "input": {
+   "mask": {
+    "chunks": [
+     [
+      true
+     ],
+     [
+      false,
+      true,
+      true
+     ]
+    ],
+    "type": "bool"
+   },
+   "op": "filter",
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "ArrowInvalid"
+  },
+  "id": "bk.filter.badlen",
+  "input": {
+   "mask": [
+    true
+   ],
+   "op": "filter",
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "ArgumentError"
+  },
+  "id": "bk.filter.badbehavior",
+  "input": {
+   "behavior": "x",
+   "mask": [
+    true,
+    true,
+    true,
+    true
+   ],
+   "op": "filter",
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "ArrowNotImplementedError"
+  },
+  "id": "bk.filter.intmask",
+  "input": {
+   "mask": {
+    "array": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "type": "int64"
+   },
+   "op": "filter",
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1
+     ],
+     "b": [
+      2
+     ],
+     "s": [
+      "a"
+     ]
+    },
+    "layout": null,
+    "metadata": null,
+    "rows": 1
+   }
+  },
+  "id": "bk.drop_null",
+  "input": {
+   "op": "drop_null",
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      1,
+      1,
+      2
+     ],
+     "b": [
+      null,
+      2,
+      1,
+      null
+     ],
+     "s": [
+      "b",
+      "a",
+      null,
+      "a"
+     ]
+    },
+    "layout": null,
+    "metadata": null,
+    "rows": 4
+   }
+  },
+  "id": "bk.sort.name",
+  "input": {
+   "op": "sort_by",
+   "sorting": "a",
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      2,
+      1,
+      1,
+      1
+     ],
+     "b": [
+      null,
+      null,
+      2,
+      1
+     ],
+     "s": [
+      "a",
+      "b",
+      "a",
+      null
+     ]
+    },
+    "layout": null,
+    "metadata": null,
+    "rows": 4
+   }
+  },
+  "id": "bk.sort.desc",
+  "input": {
+   "op": "sort_by",
+   "sorting": [
+    [
+     "a",
+     "descending"
+    ]
+   ],
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      1,
+      1,
+      2
+     ],
+     "b": [
+      null,
+      2,
+      1,
+      null
+     ],
+     "s": [
+      "b",
+      "a",
+      null,
+      "a"
+     ]
+    },
+    "layout": null,
+    "metadata": null,
+    "rows": 4
+   }
+  },
+  "id": "bk.sort.start",
+  "input": {
+   "op": "sort_by",
+   "sorting": [
+    [
+     "a",
+     "ascending",
+     "at_start"
+    ]
+   ],
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      1,
+      1,
+      2
+     ],
+     "b": [
+      null,
+      2,
+      1,
+      null
+     ],
+     "s": [
+      "b",
+      "a",
+      null,
+      "a"
+     ]
+    },
+    "layout": null,
+    "metadata": null,
+    "rows": 4
+   }
+  },
+  "id": "bk.sort.kw",
+  "input": {
+   "op": "sort_by",
+   "placement": "at_start",
+   "sorting": [
+    [
+     "a",
+     "ascending"
+    ]
+   ],
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      1,
+      1,
+      2
+     ],
+     "b": [
+      null,
+      2,
+      1,
+      null
+     ],
+     "s": [
+      "b",
+      "a",
+      null,
+      "a"
+     ]
+    },
+    "layout": null,
+    "metadata": null,
+    "rows": 4
+   }
+  },
+  "id": "bk.sort.kw_overrides",
+  "input": {
+   "op": "sort_by",
+   "placement": "at_start",
+   "sorting": [
+    [
+     "a",
+     "ascending",
+     "at_end"
+    ]
+   ],
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      1,
+      1,
+      2
+     ],
+     "b": [
+      2,
+      1,
+      null,
+      null
+     ],
+     "s": [
+      "a",
+      null,
+      "b",
+      "a"
+     ]
+    },
+    "layout": null,
+    "metadata": null,
+    "rows": 4
+   }
+  },
+  "id": "bk.sort.two",
+  "input": {
+   "op": "sort_by",
+   "sorting": [
+    [
+     "b",
+     "descending"
+    ],
+    [
+     "a",
+     "ascending"
+    ]
+   ],
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "ArrowInvalid"
+  },
+  "id": "bk.sort.empty",
+  "input": {
+   "op": "sort_by",
+   "sorting": [],
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "ArrowInvalid"
+  },
+  "id": "bk.sort.missing",
+  "input": {
+   "op": "sort_by",
+   "sorting": "q",
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "ArgumentError"
+  },
+  "id": "bk.sort.badorder",
+  "input": {
+   "op": "sort_by",
+   "sorting": [
+    [
+     "a",
+     "up"
+    ]
+   ],
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "ArgumentError"
+  },
+  "id": "bk.sort.badplacement",
+  "input": {
+   "op": "sort_by",
+   "sorting": [
+    [
+     "a",
+     "ascending",
+     "mid"
+    ]
+   ],
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      1,
+      1,
+      2
+     ],
+     "b": [
+      2,
+      1,
+      null,
+      null
+     ],
+     "s": [
+      "a",
+      null,
+      "b",
+      "a"
+     ]
+    },
+    "layout": null,
+    "metadata": null,
+    "rows": 4
+   }
+  },
+  "id": "bk.sort.index",
+  "input": {
+   "op": "sort_by",
+   "sorting": [
+    [
+     1,
+     "descending"
+    ]
+   ],
+   "table": {
+    "batch": true,
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      1,
+      1,
+      2
+     ],
+     "b": [
+      null,
+      1,
+      2,
+      null
+     ],
+     "s": [
+      "b",
+      null,
+      "a",
+      "a"
+     ]
+    },
+    "layout": [
+     [
+      4
+     ],
+     [
+      4
+     ],
+     [
+      4
+     ]
+    ],
+    "metadata": null,
+    "rows": 4
+   }
+  },
+  "id": "tk.sort.keys.aae_bas",
+  "input": {
+   "op": "sort_by",
+   "sorting": [
+    [
+     "a",
+     "ascending",
+     "at_end"
+    ],
+    [
+     "b",
+     "ascending",
+     "at_start"
+    ]
+   ],
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      1,
+      1,
+      2
+     ],
+     "b": [
+      1,
+      2,
+      null,
+      null
+     ],
+     "s": [
+      null,
+      "a",
+      "b",
+      "a"
+     ]
+    },
+    "layout": [
+     [
+      4
+     ],
+     [
+      4
+     ],
+     [
+      4
+     ]
+    ],
+    "metadata": null,
+    "rows": 4
+   }
+  },
+  "id": "tk.sort.keys.aas_bae",
+  "input": {
+   "op": "sort_by",
+   "sorting": [
+    [
+     "a",
+     "ascending",
+     "at_start"
+    ],
+    [
+     "b",
+     "ascending",
+     "at_end"
+    ]
+   ],
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      1,
+      1,
+      2
+     ],
+     "b": [
+      null,
+      2,
+      1,
+      null
+     ],
+     "s": [
+      "b",
+      "a",
+      null,
+      "a"
+     ]
+    },
+    "layout": [
+     [
+      4
+     ],
+     [
+      4
+     ],
+     [
+      4
+     ]
+    ],
+    "metadata": null,
+    "rows": 4
+   }
+  },
+  "id": "tk.sort.keys.aa_bds_sd",
+  "input": {
+   "op": "sort_by",
+   "sorting": [
+    [
+     "a",
+     "ascending"
+    ],
+    [
+     "b",
+     "descending",
+     "at_start"
+    ],
+    [
+     "s",
+     "descending"
+    ]
+   ],
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      1,
+      2,
+      1
+     ],
+     "b": [
+      1,
+      2,
+      null,
+      null
+     ],
+     "s": [
+      null,
+      "a",
+      "a",
+      "b"
+     ]
+    },
+    "layout": [
+     [
+      4
+     ],
+     [
+      4
+     ],
+     [
+      4
+     ]
+    ],
+    "metadata": null,
+    "rows": 4
+   }
+  },
+  "id": "tk.sort.keys.sas_bd",
+  "input": {
+   "op": "sort_by",
+   "sorting": [
+    [
+     "s",
+     "ascending",
+     "at_start"
+    ],
+    [
+     "b",
+     "descending"
+    ]
+   ],
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        1,
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        null,
+        2,
+        1,
+        null
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        "b",
+        "a",
+        null,
+        "a"
+       ]
+      ],
+      "name": "s",
+      "type": "string"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "f": [
+      -0.0,
+      0.0,
+      1.0,
+      2.5,
+      "NaN",
+      "NaN",
+      null
+     ],
+     "g": [
+      4,
+      5,
+      2,
+      7,
+      1,
+      6,
+      3
+     ]
+    },
+    "layout": [
+     [
+      7
+     ],
+     [
+      7
+     ]
+    ],
+    "metadata": null,
+    "rows": 7
+   }
+  },
+  "id": "tf.sort.ascending.at_end",
+  "input": {
+   "op": "sort_by",
+   "sorting": [
+    [
+     "f",
+     "ascending",
+     "at_end"
+    ]
+   ],
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        "NaN",
+        1.0,
+        null,
+        -0.0,
+        0.0,
+        "NaN",
+        2.5
+       ]
+      ],
+      "name": "f",
+      "type": "float64"
+     },
+     {
+      "chunks": [
+       [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+       ]
+      ],
+      "name": "g",
+      "type": "int64"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "f": [
+      null,
+      "NaN",
+      "NaN",
+      -0.0,
+      0.0,
+      1.0,
+      2.5
+     ],
+     "g": [
+      3,
+      1,
+      6,
+      4,
+      5,
+      2,
+      7
+     ]
+    },
+    "layout": [
+     [
+      7
+     ],
+     [
+      7
+     ]
+    ],
+    "metadata": null,
+    "rows": 7
+   }
+  },
+  "id": "tf.sort.ascending.at_start",
+  "input": {
+   "op": "sort_by",
+   "sorting": [
+    [
+     "f",
+     "ascending",
+     "at_start"
+    ]
+   ],
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        "NaN",
+        1.0,
+        null,
+        -0.0,
+        0.0,
+        "NaN",
+        2.5
+       ]
+      ],
+      "name": "f",
+      "type": "float64"
+     },
+     {
+      "chunks": [
+       [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+       ]
+      ],
+      "name": "g",
+      "type": "int64"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "f": [
+      2.5,
+      1.0,
+      -0.0,
+      0.0,
+      "NaN",
+      "NaN",
+      null
+     ],
+     "g": [
+      7,
+      2,
+      4,
+      5,
+      1,
+      6,
+      3
+     ]
+    },
+    "layout": [
+     [
+      7
+     ],
+     [
+      7
+     ]
+    ],
+    "metadata": null,
+    "rows": 7
+   }
+  },
+  "id": "tf.sort.descending.at_end",
+  "input": {
+   "op": "sort_by",
+   "sorting": [
+    [
+     "f",
+     "descending",
+     "at_end"
+    ]
+   ],
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        "NaN",
+        1.0,
+        null,
+        -0.0,
+        0.0,
+        "NaN",
+        2.5
+       ]
+      ],
+      "name": "f",
+      "type": "float64"
+     },
+     {
+      "chunks": [
+       [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+       ]
+      ],
+      "name": "g",
+      "type": "int64"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "f": [
+      null,
+      "NaN",
+      "NaN",
+      2.5,
+      1.0,
+      -0.0,
+      0.0
+     ],
+     "g": [
+      3,
+      1,
+      6,
+      7,
+      2,
+      4,
+      5
+     ]
+    },
+    "layout": [
+     [
+      7
+     ],
+     [
+      7
+     ]
+    ],
+    "metadata": null,
+    "rows": 7
+   }
+  },
+  "id": "tf.sort.descending.at_start",
+  "input": {
+   "op": "sort_by",
+   "sorting": [
+    [
+     "f",
+     "descending",
+     "at_start"
+    ]
+   ],
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        "NaN",
+        1.0,
+        null,
+        -0.0,
+        0.0,
+        "NaN",
+        2.5
+       ]
+      ],
+      "name": "f",
+      "type": "float64"
+     },
+     {
+      "chunks": [
+       [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+       ]
+      ],
+      "name": "g",
+      "type": "int64"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "f": [
+      "NaN",
+      1.0,
+      -0.0,
+      0.0,
+      "NaN",
+      2.5
+     ],
+     "g": [
+      1,
+      2,
+      4,
+      5,
+      6,
+      7
+     ]
+    },
+    "layout": [
+     [
+      6
+     ],
+     [
+      6
+     ]
+    ],
+    "metadata": null,
+    "rows": 6
+   }
+  },
+  "id": "tf.drop_null",
+  "input": {
+   "op": "drop_null",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        "NaN",
+        1.0,
+        null,
+        -0.0,
+        0.0,
+        "NaN",
+        2.5
+       ]
+      ],
+      "name": "f",
+      "type": "float64"
+     },
+     {
+      "chunks": [
+       [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+       ]
+      ],
+      "name": "g",
+      "type": "int64"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "f": [
+      "NaN",
+      null,
+      0.0,
+      "NaN"
+     ],
+     "g": [
+      1,
+      3,
+      5,
+      6
+     ]
+    },
+    "layout": [
+     [
+      4
+     ],
+     [
+      4
+     ]
+    ],
+    "metadata": null,
+    "rows": 4
+   }
+  },
+  "id": "tf.filter",
+  "input": {
+   "mask": [
+    true,
+    null,
+    true,
+    false,
+    true,
+    true,
+    null
+   ],
+   "op": "filter",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        "NaN",
+        1.0,
+        null,
+        -0.0,
+        0.0,
+        "NaN",
+        2.5
+       ]
+      ],
+      "name": "f",
+      "type": "float64"
+     },
+     {
+      "chunks": [
+       [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+       ]
+      ],
+      "name": "g",
+      "type": "int64"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "b": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "layout": [
+     [
+      2,
+      1,
+      1,
+      2
+     ],
+     [
+      2,
+      1,
+      1,
+      2
+     ]
+    ],
+    "metadata": null,
+    "rows": 6
+   }
+  },
+  "id": "t2.filter.misaligned",
+  "input": {
+   "mask": {
+    "chunks": [
+     [
+      true,
+      true,
+      true
+     ],
+     [
+      true,
+      true,
+      true
+     ]
+    ],
+    "type": "bool"
+   },
+   "op": "filter",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        2,
+        3,
+        4
+       ],
+       [
+        5,
+        6
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        1,
+        2
+       ],
+       [
+        3,
+        4,
+        5,
+        6
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "b": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    "layout": [
+     [
+      4,
+      2
+     ],
+     [
+      2,
+      4
+     ]
+    ],
+    "metadata": null,
+    "rows": 6
+   }
+  },
+  "id": "t2.drop_null.unchanged",
+  "input": {
+   "op": "drop_null",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        1,
+        2,
+        3,
+        4
+       ],
+       [
+        5,
+        6
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        1,
+        2
+       ],
+       [
+        3,
+        4,
+        5,
+        6
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": [
+      1
+     ],
+     "b": [
+      3
+     ]
+    },
+    "layout": [
+     [
+      1
+     ],
+     [
+      1
+     ]
+    ],
+    "metadata": null,
+    "rows": 1
+   }
+  },
+  "id": "t3.drop_null.empty_segment",
+  "input": {
+   "op": "drop_null",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        null,
+        null
+       ],
+       [
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        1,
+        2,
+        3
+       ]
+      ],
+      "name": "b",
+      "type": "int64"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": []
+    },
+    "layout": [
+     [
+      0
+     ]
+    ],
+    "metadata": null,
+    "rows": 0
+   }
+  },
+  "id": "te.sort",
+  "input": {
+   "op": "sort_by",
+   "sorting": "a",
+   "table": {
+    "columns": [
+     {
+      "chunks": [],
+      "name": "a",
+      "type": "int64"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": []
+    },
+    "layout": [
+     []
+    ],
+    "metadata": null,
+    "rows": 0
+   }
+  },
+  "id": "te.filter",
+  "input": {
+   "mask": {
+    "array": [],
+    "type": "bool"
+   },
+   "op": "filter",
+   "table": {
+    "columns": [
+     {
+      "chunks": [],
+      "name": "a",
+      "type": "int64"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "ok": {
+    "data": {
+     "a": []
+    },
+    "layout": [
+     []
+    ],
+    "metadata": null,
+    "rows": 0
+   }
+  },
+  "id": "te.drop_null",
+  "input": {
+   "op": "drop_null",
+   "table": {
+    "columns": [
+     {
+      "chunks": [],
+      "name": "a",
+      "type": "int64"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "expected": {
+   "error": "ArrowInvalid"
+  },
+  "id": "tdup.sort",
+  "input": {
+   "op": "sort_by",
+   "sorting": "a",
+   "table": {
+    "columns": [
+     {
+      "chunks": [
+       [
+        2,
+        1
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     },
+     {
+      "chunks": [
+       [
+        1,
+        2
+       ]
+      ],
+      "name": "a",
+      "type": "int64"
+     }
+    ]
+   }
+  }
+ }
+]

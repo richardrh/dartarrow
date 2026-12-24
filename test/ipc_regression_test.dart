@@ -324,7 +324,7 @@ void main() {
     expect(values[50], DecimalValue(-482, 2));
     expect(values[53], DecimalValue(-479, 2));
     expect(values[54], isNull);
-  }, testOn: 'vm');
+  });
 
   // PyArrow 26 reads these as [{a: 1, s: x}, {a: None, s: None}, ...].
   test('metadata V4 input is unsupported, not malformed', () {
@@ -397,7 +397,7 @@ void main() {
       {'s': ''},
       {'s': ''},
     ]);
-  }, testOn: 'vm');
+  });
   group('hostile input stays within IpcLimits', () {
     Matcher limit(String field) => throwsA(
       isA<FormatException>().having(
