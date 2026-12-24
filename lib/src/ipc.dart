@@ -10,10 +10,11 @@ part of 'core.dart';
 
 /// Resource limits applied while decoding untrusted IPC input.
 ///
-/// Defaults are conservative; trusted callers handling larger data should
-/// pass raised limits explicitly. Every breach raises a [FormatException]
-/// naming the `IpcLimits` field, its configured value and the offending
-/// value.
+/// Defaults admit ordinary data up to about 2 GiB per message and per read
+/// of compressed buffers. A tiny compressed input can expand that far, so
+/// services decoding untrusted input should pass lower limits; larger trusted
+/// data needs higher ones. Every breach raises a [FormatException] naming the
+/// `IpcLimits` field, its configured value and the offending value.
 ///
 /// The limits bound decoding work and allocations inside the reader. They
 /// do not bound later materialization (`toDartList`, `asDart`,
@@ -24,13 +25,13 @@ final class IpcLimits {
   const IpcLimits({
     this.maxDepth = 64,
     this.maxFields = 10000,
-    this.maxRows = 1 << 20,
-    this.maxValues = 4 << 20,
+    this.maxRows = 1 << 29,
+    this.maxValues = 1 << 29,
     this.maxBuffers = 1 << 16,
-    this.maxMessageBytes = 64 << 20,
+    this.maxMessageBytes = 2 << 30,
     this.maxDictionaries = 1024,
     this.maxBatches = 1 << 20,
-    this.maxDecompressedBytes = 256 << 20,
+    this.maxDecompressedBytes = 2 << 30,
   });
 
   /// Maximum type nesting depth.
