@@ -195,7 +195,6 @@ DataType? _mergeTemporal(DataType left, DataType right, _MergeOptions options) {
 
 TimeUnit _maxUnit(TimeUnit a, TimeUnit b) => a.index >= b.index ? a : b;
 
-bool _isInteger(DataType t) => t is IntegerType && t.bitWidth <= 64;
 bool _isSigned(DataType t) => _isInteger(t) && (t as IntegerType).signed;
 bool _isUnsigned(DataType t) => _isInteger(t) && !(t as IntegerType).signed;
 
