@@ -633,7 +633,7 @@ Array _isNanArray(Array array) {
   if (type is! FloatingType &&
       type is! IntegerType &&
       type is! NullType &&
-      type is! DecimalType &&
+      !_isWideDecimal(type) &&
       type is! DurationType) {
     throw _noKernel('is_nan', [array.type]);
   }

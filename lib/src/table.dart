@@ -327,6 +327,20 @@ final class Table {
   Table combineChunks() => Table._(schema, [
     for (final column in columns) ChunkedArray([column.combineChunks()]),
   ], numRows);
+
+  /// Groups rows by the columns named [keys] (a name or a list of names), as
+  /// PyArrow's `group_by`; call [TableGroupBy.aggregate] on the result.
+  /// Groups keep the order of their first rows.
+  TableGroupBy groupBy(Object keys) => TableGroupBy._(
+    this,
+    List.unmodifiable(switch (keys) {
+      final String name => [name],
+      Iterable<String>() => keys,
+      Iterable() => keys.cast<String>(),
+      _ => throw ArgumentError.value(keys, 'keys', 'Expected column names'),
+    }),
+  );
+
   Table cast(Schema targetSchema, {bool safe = true}) {
     _checkCastNames(schema, targetSchema, 'table');
     return Table._(targetSchema, [
