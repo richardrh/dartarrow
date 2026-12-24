@@ -25,6 +25,7 @@ part 'conversion.dart';
 part 'extension.dart';
 part 'factories.dart';
 part 'format.dart';
+part 'host_data.dart';
 part 'ipc.dart';
 part 'ipc_body.dart';
 part 'ipc_compression.dart';

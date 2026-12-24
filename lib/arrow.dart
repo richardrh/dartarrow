@@ -33,6 +33,8 @@ export 'src/core.dart'
         Codec,
         compress,
         decompress,
+        ArrayBuilder,
+        RecordBatchBuilder,
         ChunkedArray,
         chunkedArray,
         Scalar,

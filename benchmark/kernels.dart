@@ -41,6 +41,19 @@ void main() {
     _time('$name sort', array.sort);
     _time('$name unique', array.unique);
   }
+  final values = {
+    for (final name in ['int64', 'string', 'list<int64>'])
+      name: columns[name]!.$1.toDartList(),
+  };
+  for (final MapEntry(key: name, value: items) in values.entries) {
+    final type = columns[name]!.$1.type;
+    _time('$name array', () => pa.array(items, type: type));
+    _time('$name builder', () {
+      final builder = pa.ArrayBuilder(type);
+      items.forEach(builder.append);
+      return builder.finish();
+    });
+  }
   final table = pa.table({
     'a': columns['int64']!.$1,
     'b': columns['string']!.$1,

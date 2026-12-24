@@ -1,112 +1,9 @@
 part of 'core.dart';
 
-Array array(
-  Object values, {
-  DataType? type,
-  Iterable<bool>? mask,
-  int? size,
-  bool safe = true,
-}) {
+/// Runs [body], reporting values that do not fit their type as Arrow errors.
+T _constructing<T>(T Function() body) {
   try {
-    if (values is Array) {
-      // Existing arrays already own their validity and length. PyArrow ignores
-      // construction-only mask/size options on this input path.
-      return type == null || type == values.type
-          ? values
-          : values.cast(type, safe: safe);
-    }
-    if (values is ChunkedArray) {
-      if (type != null && type != values.type) {
-        throw ArrowInvalid(
-          'Cannot append scalar of type ${values.type} to builder for type $type',
-        );
-      }
-      final source = values.combineChunks();
-      if (mask != null) {
-        return array(
-          source.scalars.toList(),
-          type: source.type,
-          mask: mask,
-          safe: safe,
-        );
-      }
-      return source;
-    }
-    if (values is! Iterable) {
-      throw ArrowTypeError('Expected iterable, Array, or ChunkedArray');
-    }
-    if (size != null && size < 0) throw ArgumentError.value(size, 'size');
-    final List<Object?> input = values is List
-        ? values.cast<Object?>()
-        : (size == null ? values : values.take(size)).cast<Object?>().toList();
-    final flags = mask is List<bool> ? mask : mask?.toList();
-    if (flags != null && flags.length != input.length) {
-      throw ArgumentError('Mask length must match values');
-    }
-    Object? at(int i) => flags != null && flags[i] ? null : input[i];
-    var dtype = type ?? _inferNativeType(Iterable.generate(input.length, at));
-    // PyArrow's string builder switches to binary when the top-level
-    // sequence it inferred as string also holds bytes.
-    if (type == null &&
-        dtype is Utf8Type &&
-        Iterable.generate(input.length, at).any((v) => v is Uint8List)) {
-      dtype = const BinaryType();
-    }
-    if (_typeNestsDictionary(dtype)) {
-      return _arrayWithNestedDictionaries(
-        [for (var i = 0; i < input.length; i++) at(i)],
-        dtype,
-        safe,
-      );
-    }
-    if (dtype is DictionaryType) {
-      final unique = <_Value?>[];
-      final lookup = <_Value, int>{};
-      final indices = <_Value?>[];
-      for (var i = 0; i < input.length; i++) {
-        final value = _nativeRaw(at(i), dtype.valueType, safe: safe);
-        if (value == null) {
-          indices.add(null);
-          continue;
-        }
-        final index = lookup.putIfAbsent(value, () {
-          unique.add(value);
-          return unique.length - 1;
-        });
-        indices.add(_DictionaryIndexValue(index));
-      }
-      var indexType = dtype.indexType as IntegerType;
-      while (BigInt.from(unique.length - 1) > indexType.maximum) {
-        if (indexType.bitWidth >= 64) {
-          throw ArgumentError('Dictionary exceeds index capacity');
-        }
-        indexType = IntegerType(
-          indexType.bitWidth * 2,
-          signed: indexType.signed,
-        );
-      }
-      return Array._fromRaw(
-        DictionaryType(indexType, dtype.valueType, ordered: dtype.ordered),
-        indices,
-        dictionary: Array._fromRaw(dtype.valueType, unique),
-      );
-    }
-    if (dtype is NullType ||
-        dtype is BooleanType ||
-        dtype is IntegerType ||
-        dtype is FloatingType ||
-        (dtype is Utf8Type || dtype is BinaryType) && !_isView(dtype) ||
-        dtype is DecimalType ||
-        dtype is DateType ||
-        dtype is TimeType ||
-        dtype is TimestampType ||
-        dtype is DurationType) {
-      return _encodeNative(dtype, input.length, at, safe);
-    }
-    return Array._fromRaw(
-      dtype,
-      _NativeValues(input.length, (i) => _nativeRaw(at(i), dtype, safe: safe)),
-    );
+    return body();
   } on ArrowInvalid {
     rethrow;
   } on _PythonValueError {
@@ -119,6 +16,110 @@ Array array(
     throw ArrowInvalid(error.message);
   }
 }
+
+Array array(
+  Object values, {
+  DataType? type,
+  Iterable<bool>? mask,
+  int? size,
+  bool safe = true,
+}) => _constructing(() {
+  if (values is Array) {
+    // Existing arrays already own their validity and length. PyArrow ignores
+    // construction-only mask/size options on this input path.
+    return type == null || type == values.type
+        ? values
+        : values.cast(type, safe: safe);
+  }
+  if (values is ChunkedArray) {
+    if (type != null && type != values.type) {
+      throw ArrowInvalid(
+        'Cannot append scalar of type ${values.type} to builder for type $type',
+      );
+    }
+    final source = values.combineChunks();
+    if (mask != null) {
+      return array(
+        source.scalars.toList(),
+        type: source.type,
+        mask: mask,
+        safe: safe,
+      );
+    }
+    return source;
+  }
+  if (values is! Iterable) {
+    throw ArrowTypeError('Expected iterable, Array, or ChunkedArray');
+  }
+  if (size != null && size < 0) throw ArgumentError.value(size, 'size');
+  final List<Object?> input = values is List
+      ? values.cast<Object?>()
+      : (size == null ? values : values.take(size)).cast<Object?>().toList();
+  final flags = mask is List<bool> ? mask : mask?.toList();
+  if (flags != null && flags.length != input.length) {
+    throw ArgumentError('Mask length must match values');
+  }
+  Object? at(int i) => flags != null && flags[i] ? null : input[i];
+  var dtype = type ?? _inferNativeType(Iterable.generate(input.length, at));
+  // PyArrow's string builder switches to binary when the top-level
+  // sequence it inferred as string also holds bytes.
+  if (type == null &&
+      dtype is Utf8Type &&
+      Iterable.generate(input.length, at).any((v) => v is Uint8List)) {
+    dtype = const BinaryType();
+  }
+  if (_typeNestsDictionary(dtype)) {
+    return _arrayWithNestedDictionaries(
+      [for (var i = 0; i < input.length; i++) at(i)],
+      dtype,
+      safe,
+    );
+  }
+  if (dtype is DictionaryType) {
+    final unique = <_Value?>[];
+    final lookup = <_Value, int>{};
+    final indices = <_Value?>[];
+    for (var i = 0; i < input.length; i++) {
+      final value = _nativeRaw(at(i), dtype.valueType, safe: safe);
+      if (value == null) {
+        indices.add(null);
+        continue;
+      }
+      final index = lookup.putIfAbsent(value, () {
+        unique.add(value);
+        return unique.length - 1;
+      });
+      indices.add(_DictionaryIndexValue(index));
+    }
+    var indexType = dtype.indexType as IntegerType;
+    while (BigInt.from(unique.length - 1) > indexType.maximum) {
+      if (indexType.bitWidth >= 64) {
+        throw ArgumentError('Dictionary exceeds index capacity');
+      }
+      indexType = IntegerType(indexType.bitWidth * 2, signed: indexType.signed);
+    }
+    return Array._fromRaw(
+      DictionaryType(indexType, dtype.valueType, ordered: dtype.ordered),
+      indices,
+      dictionary: Array._fromRaw(dtype.valueType, unique),
+    );
+  }
+  if (dtype is NullType ||
+      dtype is BooleanType ||
+      dtype is IntegerType ||
+      dtype is FloatingType ||
+      (dtype is Utf8Type || dtype is BinaryType) && !_isView(dtype) ||
+      dtype is DecimalType ||
+      dtype is DateType ||
+      dtype is TimeType ||
+      dtype is TimestampType ||
+      dtype is DurationType) {
+    return _encodeNative(dtype, input.length, at, safe);
+  }
+  return Array._fromRaw(dtype, [
+    for (var i = 0; i < input.length; i++) _nativeRaw(at(i), dtype, safe: safe),
+  ]);
+});
 
 Scalar scalar(Object? value, {DataType? type}) {
   if (value is Scalar && type != null && type != value.type) {
@@ -150,25 +151,6 @@ Scalar scalar(Object? value, {DataType? type}) {
   } on FormatException catch (error) {
     throw ArrowInvalid(error.message);
   }
-}
-
-class _NativeValues extends ListBase<_Value?> {
-  _NativeValues(this._length, this.read);
-  final int _length;
-  final _Value? Function(int) read;
-  @override
-  int get length => _length;
-  @override
-  set length(int value) => throw UnsupportedError('Read only');
-  @override
-  _Value? operator [](int index) {
-    RangeError.checkValidIndex(index, this);
-    return read(index);
-  }
-
-  @override
-  void operator []=(int index, _Value? value) =>
-      throw UnsupportedError('Read only');
 }
 
 /// The Arrow datatype PyArrow's `infer_type` gives [values]: masked entries
