@@ -7,9 +7,9 @@ If you know `pyarrow`, the core will feel familiar: `pa.array`, `pa.schema`,
 behaviour is checked against PyArrow 26 itself. No native library; the only
 runtime dependencies are pure Dart compression and time zone packages.
 
-It covers PyArrow's core module, `pyarrow.types`, Arrow IPC and the most used
-part of `pyarrow.compute`, including `group_by`. The rest of compute,
-file formats and datasets are on the way: see [Scope](#scope).
+It covers PyArrow's core module, `pyarrow.types`, Arrow IPC, reading Parquet
+and the most used part of `pyarrow.compute`, including `group_by`. The rest of
+compute, other file formats and datasets are on the way: see [Scope](#scope).
 
 [Guide](https://richardrh.github.io/dartarrow/) ·
 [API reference](https://richardrh.github.io/dartarrow/api/) ·
@@ -55,6 +55,24 @@ orders.filter(pc.greater(orders.column('price'), 5));          // 2 rows
 orders.groupBy('city').aggregate([('price', 'sum')]);          // Oslo 17, Rome 4
 ```
 
+Reading Parquet files, from a path or bytes:
+
+```dart
+import 'package:dartarrow/parquet.dart' as pq;
+
+final sales = pq.readTable(
+  'sales.parquet',
+  columns: ['city', 'price'],
+  filters: [('year', '>=', 2024)],
+);
+
+final big = pq.ParquetFile('big.parquet');   // one row group in memory at a time
+for (final batch in big.iterBatches(batchSize: 10000)) {
+  print(batch.numRows);
+}
+big.close();
+```
+
 More in [`example/`](example/).
 
 ## Features
@@ -66,12 +84,14 @@ More in [`example/`](example/).
 | Operations | `cast` (PyArrow's full cast table, IANA time zones), `take`, `filter`, `sort`/`sortBy`, `unique`, `valueCounts`, `dictionaryEncode`, `fillNull`, `dropNull`, `index`, column editing, `concatTables`, `unifySchemas`, `flatten` |
 | Compute | Arithmetic (wrapping and checked), comparisons, boolean and Kleene logic, null tests, 14 aggregates, and `Table.groupBy(...).aggregate(...)` with 18 functions, with Arrow's type promotion |
 | IPC | Arrow IPC V5 streams and files over in-memory bytes, zero-copy reads, LZ4_FRAME and ZSTD decompression; writes are uncompressed |
+| Parquet | Reading every type, nesting and encoding PyArrow reads, with Snappy, GZIP, ZSTD and LZ4; column selection, row filters, row groups, batches, metadata |
 | Compression | `compress`/`decompress` with lz4, lz4_raw, zstd, snappy and gzip |
 | C ABI | `CArrowSchema`, `CArrowArray`, `CArrowArrayStream` struct layouts via `dart:ffi` (`arrow_c.dart`) |
 | Platforms | Dart VM and native (AOT) on Linux, macOS, Windows, Android and iOS; the web is not supported |
 
-Verified against PyArrow 26.0.0 fixtures (about 15,000 cases), including
-IPC interop in both directions.
+Verified against PyArrow 26.0.0 fixtures (about 16,000 cases), including
+IPC interop in both directions, and Parquet files from Apache's
+[parquet-testing](https://github.com/apache/parquet-testing) collection.
 
 ## Scope
 
@@ -82,7 +102,7 @@ Not here yet, in planned order:
    and sockets, Feather.
 2. The rest of `pyarrow.compute`: string, temporal, rounding, math, set
    membership and conditional functions, expressions and joins.
-3. CSV, line-delimited JSON and Parquet.
+3. Writing Parquet, and CSV and line-delimited JSON.
 4. Filesystems, datasets and ORC.
 5. C Data Interface import/export (`arrow_c.dart` only declares the structs).
 
@@ -97,10 +117,10 @@ module, the error mapping and every deliberate difference.
 - Wide integers use `BigInt`; decimals keep an unscaled `BigInt` and scale, never a `double`.
 - `Array` does not implement `Iterable` (its `cast<R>()` clashes with Arrow's `cast(type)`). Use `values.scalars` or `values.toDartList()`.
 - `Array.fromBuffers` borrows memory. Keep buffers alive and unmutated while arrays or slices exist.
-- IPC readers enforce `IpcLimits`. The defaults (about one million rows per
-  array, four million values and 256 MiB of decompressed buffers per read)
-  reject larger inputs with a `FormatException` that names the limit; pass
-  `limits:` for bigger trusted data. The limits bound decoding work, not what
+- IPC readers enforce `IpcLimits`. The defaults (2 GiB per message, and 2^29
+  values and 2 GiB of decompressed buffers per read) reject larger inputs with
+  a `FormatException` that names the limit; pass `limits:` for bigger data, or
+  lower ones for untrusted input. The limits bound decoding work, not what
   `toDartList()` later materializes, so isolate untrusted input.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the PyArrow conformance workflow.

@@ -32,14 +32,14 @@ final class _IpcBlock {
 _IpcMessage _ipcParseMessage(
   Uint8List metadata,
   Uint8List body,
-  IpcLimits limits,
-) {
+  IpcLimits limits, {
+  bool anyVersion = false,
+}) {
   final message = _FbReader(
     ByteData.sublistView(metadata),
     limits.maxMessageBytes,
   ).root();
-  final version = message.i16(0, 0);
-  _ipcCheckVersion(version, 'metadata');
+  if (!anyVersion) _ipcCheckVersion(message.i16(0, 0), 'metadata');
   final headerType = message.u8(1, 0);
   final header = message.table(2);
   if (header == null) throw const FormatException('IPC message has no header');
@@ -86,7 +86,10 @@ final class _IpcMessageCursor {
   }
 
   /// Returns the next message, or null at end-of-stream / end of input.
-  _IpcMessage? next() {
+  ///
+  /// [anyVersion] admits messages before V5; their schemas are the same, but
+  /// not their unions.
+  _IpcMessage? next({bool anyVersion = false}) {
     if (position == bytes.length) return null;
     var length = _int32();
     // Pre-0.15 streams omit the continuation token.
@@ -109,6 +112,7 @@ final class _IpcMessageCursor {
       metadata,
       Uint8List.sublistView(bytes, position),
       limits,
+      anyVersion: anyVersion,
     );
     if (message.body.length > limits.maxMessageBytes) {
       throw _ipcLimitError(

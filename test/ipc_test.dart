@@ -697,6 +697,20 @@ void main() {
       }
     });
 
+    test('default limits admit batches of millions of rows', () {
+      const rows = 5000000;
+      final columns = table({
+        for (final name in ['a', 'b'])
+          name: Array.fromBuffers(float64(), rows, [
+            null,
+            allocateBuffer(rows * 8),
+          ]),
+      });
+      final writer = ipc.newStream(columns.schema)..writeTable(columns);
+      final bytes = writer.close();
+      expect(_readStream(bytes).single.numRows, rows);
+    });
+
     test('Null batch claiming a billion rows is rejected', () {
       final schema = Schema([field('n', nullType())]);
       final bytes = _stream(schema, [
