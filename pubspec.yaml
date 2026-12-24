@@ -1,7 +1,7 @@
 name: dartarrow
 description: >-
   Apache Arrow in pure Dart with a PyArrow-style API: typed arrays and scalars,
-  schemas, chunked tables, and Arrow IPC streams and files.
+  schemas, chunked tables, compute, Arrow IPC and Parquet reading.
 version: 0.3.0
 repository: https://github.com/richardrh/dartarrow
 issue_tracker: https://github.com/richardrh/dartarrow/issues
