@@ -55,7 +55,7 @@ More in [`example/`](example/).
 | IPC | Arrow IPC V5 streams and files over in-memory bytes, zero-copy reads, LZ4_FRAME and ZSTD decompression; writes are uncompressed |
 | Compression | `compress`/`decompress` with lz4, lz4_raw, zstd, snappy and gzip |
 | C ABI | `CArrowSchema`, `CArrowArray`, `CArrowArrayStream` struct layouts via `dart:ffi` (`arrow_c.dart`) |
-| Platforms | Dart VM, dart2js and dart2wasm (ZSTD IPC decompression and `arrow_c.dart` are VM-only) |
+| Platforms | Dart VM and native (AOT) on Linux, macOS, Windows, Android and iOS; the web is not supported |
 
 Verified against PyArrow 26.0.0 fixtures (about 12,000 cases), including
 IPC interop in both directions.
@@ -89,9 +89,6 @@ module, the error mapping and every deliberate difference.
   reject larger inputs with a `FormatException` that names the limit; pass
   `limits:` for bigger trusted data. The limits bound decoding work, not what
   `toDartList()` later materializes, so isolate untrusted input.
-- Under dart2js, integers beyond 2^53 are returned as `BigInt`, and
-  whole-number doubles such as `1.0` are indistinguishable from integers, so
-  `pa.array([1.0])` infers `int64` there. Pass an explicit type when it matters.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the PyArrow conformance workflow.
 

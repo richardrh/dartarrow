@@ -900,7 +900,8 @@ _Py _pyDateTime(BigInt counter, TimeUnit unit, String? timeZone) {
   final suffix = !zoned
       ? (timeZone == null || timeZone.isEmpty ? '' : 'Z')
       : '${offset < 0 ? '-' : '+'}${_two(offset.abs() ~/ 3600)}:'
-            '${_two(offset.abs() ~/ 60 % 60)}';
+            '${_two(offset.abs() ~/ 60 % 60)}'
+            '${offset % 60 == 0 ? '' : ':${_two(offset.abs() % 60)}'}';
   final perSecond = _unitsPerSecond(unit);
   final perDay = perSecond * BigInt.from(86400);
   final days = _floorDiv(local, perDay);

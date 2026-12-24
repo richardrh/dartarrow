@@ -52,13 +52,11 @@ reader.getBatch(0);</code></pre>
 <section id="compression">
 <h2>Compression</h2>
 <table>
-<thead><tr><th>Platform</th><th>LZ4_FRAME read</th><th>ZSTD read</th><th>Write</th></tr></thead>
+<thead><tr><th>LZ4_FRAME read</th><th>ZSTD read</th><th>Write</th></tr></thead>
 <tbody>
-<tr><td>Dart VM</td><td>yes</td><td>yes</td><td>uncompressed</td></tr>
-<tr><td>Web (dart2js)</td><td>yes</td><td>unsupported</td><td>uncompressed</td></tr>
+<tr><td>yes</td><td>yes</td><td>uncompressed</td></tr>
 </tbody>
 </table>
-<p>The web LZ4 decoder bounds-checks its input but does not verify frame checksums. External LZ4 dictionaries are unsupported.</p>
 </section>
 <section id="limits">
 <h2>Limits</h2>

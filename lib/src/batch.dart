@@ -362,6 +362,13 @@ RecordBatch recordBatch(
 
 Array _maskStructChild(Array parent, Array child) {
   if (child._storage is NullType || child.length == 0) return child;
+  if (_hasLogicalValidity(child._storage)) {
+    // Unions and run-end encoded arrays have no bitmap to mask.
+    if (parent.nullCount == 0) return child;
+    return _takeArray(child, [
+      for (var i = 0; i < child.length; i++) parent._isValid(i) ? i : null,
+    ]);
+  }
   Uint8List? validity;
   if (child.offset == parent.offset && child.nullCount == 0) {
     // The parent bitmap already has exactly the required physical alignment.

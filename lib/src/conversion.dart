@@ -182,9 +182,31 @@ bool _castSupported(DataType from, DataType to) {
   };
 }
 
+/// [array] as the equal type [target], which may differ in list and map child
+/// names or in metadata; buffers are shared.
+Array _retype(Array array, DataType target) {
+  if (array.type.equals(target, checkMetadata: true)) return array;
+  final fields = _childFields(_physicalType(target));
+  final dictionary = array.dictionary;
+  return Array._(
+    target,
+    array.length,
+    array.offset,
+    array._physicalBuffers,
+    List.unmodifiable([
+      for (var c = 0; c < fields.length; c++)
+        _retype(array.children[c], fields[c].type),
+    ]),
+    dictionary == null
+        ? null
+        : _retype(dictionary, _dictionaryType(target)!.valueType),
+    array._owner ?? array,
+  );
+}
+
 Array _castArray(Array source, DataType target, {bool safe = true}) {
   try {
-    if (source.type == target) return source;
+    if (source.type == target) return _retype(source, target);
     final from = source.type;
     _checkCast(from, target);
     if (from is ExtensionType) {
@@ -258,7 +280,7 @@ Array _castArray(Array source, DataType target, {bool safe = true}) {
           }
           bytes.setInt32(i * width, offset, Endian.little);
         } else {
-          _setInt64(bytes, i * width, offset);
+          bytes.setInt64(i * width, offset, Endian.little);
         }
       }
       return Array._(
@@ -675,6 +697,7 @@ _Value? _nativeRaw(
     } else {
       throw ArgumentError('Cannot convert $value to float');
     }
+    // Python's int-to-float exactness rules apply to host integers.
     final integral = _isHostInteger(value);
     if (!casting &&
         integral &&
@@ -825,8 +848,9 @@ _Value? _nativeRaw(
       unscaled = rounded;
     } else if (casting && value is String) {
       final text = value.toString();
-      final match = RegExp(r'^([+-]?)(\d+)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$')
-          .firstMatch(text);
+      final match = RegExp(
+        r'^([+-]?)(?=\.?\d)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$',
+      ).firstMatch(text);
       if (match == null) throw ArgumentError('Invalid decimal $text');
       final fraction = match.group(3) ?? '';
       final coefficient = BigInt.parse(
@@ -1293,10 +1317,17 @@ double _bigToFloat32(BigInt value) {
   return top.toDouble() * math.pow(2, shift).toDouble();
 }
 
+/// The nearest float16 bits (ties to even) to [value].
 int _half(double value, [ByteData? scratch]) {
   final data = scratch ?? ByteData(4);
   data.setFloat32(0, value, Endian.little);
-  final bits = data.getUint32(0, Endian.little);
+  var bits = data.getUint32(0, Endian.little);
+  final single = data.getFloat32(0, Endian.little);
+  if (single != value && !value.isNaN) {
+    // Round the float32 step to odd so the float16 step sees the lost bits.
+    if (single.abs() > value.abs()) bits--;
+    bits |= 1;
+  }
   final sign = (bits >> 16) & 0x8000;
   final exponent = ((bits >> 23) & 255) - 127;
   final fraction = bits & 0x7fffff;

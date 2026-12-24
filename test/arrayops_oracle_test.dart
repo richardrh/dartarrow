@@ -1183,7 +1183,7 @@ Object? normalized(Object? value) {
   throw StateError('Unnormalized native value ${value.runtimeType}');
 }
 
-/// Float bits; typed because dart2js reports integral doubles as `int`.
+/// Float bits.
 Map<String, Object?> normalizedFloat(double value) {
   if (value.isNaN) return {'float64': 'nan'};
   final data = ByteData(8)..setFloat64(0, value, Endian.big);

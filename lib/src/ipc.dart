@@ -6,8 +6,7 @@ part of 'core.dart';
 // random-access file format with metadata from `Schema.fbs`, `Message.fbs`
 // and `File.fbs`, produced and parsed by a small in-tree FlatBuffers codec.
 // Uncompressed bodies are read as zero-copy views; LZ4_FRAME/ZSTD bodies are
-// decoded with `libcompress` on the VM and an in-tree LZ4 frame decoder on
-// the web (ZSTD is unsupported there). Writers emit uncompressed bodies.
+// decoded with `libcompress`. Writers emit uncompressed bodies.
 
 /// Resource limits applied while decoding untrusted IPC input.
 ///
@@ -144,8 +143,9 @@ RecordBatchFileReader openFile(
 ///
 /// Throws [UnsupportedError] for types without a standard IPC encoding
 /// (binding `int128`/`uint128`, stacked extensions, dictionary of extension
-/// or dictionary values) and [ArgumentError] for field metadata that uses
-/// the reserved `ARROW:extension:*` keys.
+/// or dictionary values). As in PyArrow, field metadata using the reserved
+/// `ARROW:extension:*` keys is written as is and turns the field into that
+/// extension type when read back.
 RecordBatchStreamWriter newStream(Schema schema) =>
     RecordBatchStreamWriter._(_IpcWriterCore(schema, file: false));
 
@@ -168,6 +168,7 @@ final class RecordBatchStreamReader extends Iterable<RecordBatch> {
   final _IpcValueBudget _budget;
   int _batches = 0;
   bool _done = false;
+  (Object, StackTrace)? _failure;
 
   /// The stream schema.
   Schema get schema => _state.schema;
@@ -176,7 +177,22 @@ final class RecordBatchStreamReader extends Iterable<RecordBatch> {
   IpcLimits get limits => _state.limits;
 
   /// Decodes the next record batch, or returns null at end of stream.
-  RecordBatch? readNextBatch() => _ipcGuard(() {
+  ///
+  /// A failure is final: later calls throw it again, since the batches after
+  /// a lost message could refer to dictionaries it should have replaced.
+  RecordBatch? readNextBatch() {
+    if (_failure case (final error, final stackTrace)?) {
+      Error.throwWithStackTrace(error, stackTrace);
+    }
+    try {
+      return _readNextBatch();
+    } catch (error, stackTrace) {
+      _failure = (error, stackTrace);
+      rethrow;
+    }
+  }
+
+  RecordBatch? _readNextBatch() => _ipcGuard(() {
     while (!_done) {
       final message = _messages.next();
       if (message == null) {

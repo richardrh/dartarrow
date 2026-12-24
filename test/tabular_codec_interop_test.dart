@@ -1,6 +1,5 @@
 // Dart-compressed bytes must decompress in PyArrow 26 (the reverse direction
 // of the `codec.*.fromPyArrow` oracle cases). Skipped without the venv.
-@TestOn('vm')
 library;
 
 import 'dart:convert';

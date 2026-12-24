@@ -46,25 +46,8 @@ List<Field> _childFields(DataType t) => switch (t) {
 int _readSigned(ByteData data, int index, int width) => switch (width) {
   2 => data.getInt16(index * 2, Endian.little),
   4 => data.getInt32(index * 4, Endian.little),
-  _ => _int64At(data, index * 8),
+  _ => data.getInt64(index * 8, Endian.little),
 };
-
-/// Reads an int64 through two 32-bit halves so dart2js can execute it for
-/// values within the JavaScript safe-integer range.
-int _int64At(ByteData data, int start) {
-  final low = data.getUint32(start, Endian.little);
-  final high = data.getInt32(start + 4, Endian.little);
-  return high * 0x100000000 + low;
-}
-
-void _setInt64(ByteData data, int start, int value) {
-  data.setUint32(start, value & 0xffffffff, Endian.little);
-  data.setInt32(
-    start + 4,
-    (value - (value & 0xffffffff)) ~/ 0x100000000,
-    Endian.little,
-  );
-}
 
 int _runEndWidth(RunEndEncodedType t) =>
     (t.runEndsField.type as IntegerType).bitWidth ~/ 8;
@@ -113,7 +96,7 @@ bool _logicalValid(Array array, DataType t, int i) {
 int _sizeAt(Array array, int index) {
   final data = ByteData.sublistView(array._physicalBuffers[2]!);
   return (array._storage as ListType).offsetWidth == OffsetWidth.large
-      ? _int64At(data, index * 8)
+      ? data.getInt64(index * 8, Endian.little)
       : data.getInt32(index * 4, Endian.little);
 }
 
@@ -371,7 +354,7 @@ void _setOffset(ByteData data, int index, int width, int offset) {
     }
     data.setInt32(index * 4, offset, Endian.little);
   } else {
-    _setInt64(data, index * 8, offset);
+    data.setInt64(index * 8, offset, Endian.little);
   }
 }
 
@@ -602,7 +585,7 @@ Array _concatExtended(List<Array> arrays, DataType type, int length) {
         [null, typeIds],
         [
           for (var c = 0; c < type.fields.length; c++)
-            concatArrays([
+            _concatArrays([
               for (final a in arrays) a.children[c].slice(a.offset, a.length),
             ]),
         ],
@@ -625,7 +608,7 @@ Array _concatExtended(List<Array> arrays, DataType type, int length) {
       [null, typeIds, _offsetsBytes(offsets, 4)],
       [
         for (var c = 0; c < type.fields.length; c++)
-          concatArrays([for (final a in arrays) a.children[c]]),
+          _concatArrays([for (final a in arrays) a.children[c]]),
       ],
     );
   }
@@ -655,7 +638,7 @@ Array _concatExtended(List<Array> arrays, DataType type, int length) {
         Array._fromRaw(type.runEndsField.type, ends),
         values.isEmpty
             ? arrays.first.children[1].slice(0, 0)
-            : concatArrays(values),
+            : _concatArrays(values),
       ],
     );
   }
@@ -695,7 +678,7 @@ Array _concatExtended(List<Array> arrays, DataType type, int length) {
       type,
       length,
       [valid, _offsetsBytes(offsets, 4)],
-      [concatArrays(segments)],
+      [_concatArrays(segments)],
     );
   }
   final segments = <Array>[];
@@ -713,7 +696,7 @@ Array _concatExtended(List<Array> arrays, DataType type, int length) {
   }
   final child = segments.isEmpty
       ? arrays.first.children.single.slice(0, 0)
-      : concatArrays(segments);
+      : _concatArrays(segments);
   final width = (type as ListType).offsetWidth == OffsetWidth.large ? 8 : 4;
   return _owned(
     type,

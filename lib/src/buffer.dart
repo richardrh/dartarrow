@@ -36,7 +36,8 @@ final class Buffer {
 
   int get size => _bytes.length;
 
-  /// The storage, read-only unless [isMutable]; this does not copy.
+  /// The storage, not to be written unless [isMutable]; this does not copy,
+  /// so a slice of a mutable buffer sees writes to its [parent].
   Uint8List get bytes => _bytes;
 
   /// The byte at [index]; negative indices count from the end.

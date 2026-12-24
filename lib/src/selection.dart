@@ -1,9 +1,8 @@
 part of 'core.dart';
 
 // Selection, ordering and hashing operations behind the PyArrow-style
-// Array/ChunkedArray methods (`take`, `filter`, `sort`, `unique`, ...).
-// Every kernel works on logical positions and re-encodes through the raw
-// value path, so results are freshly packed and O(n) (sorting O(n log n)).
+// Array/ChunkedArray methods (`take`, `filter`, `sort`, `unique`, ...),
+// expressed as row positions over the kernels in kernels.dart.
 
 ArrowNotImplementedError _noKernel(String function, List<DataType> types) =>
     ArrowNotImplementedError(
@@ -19,22 +18,136 @@ bool _isBitmapNull(Array array, int i) =>
 bool _hasNestedDictionary(Array array) =>
     array.children.any(_hasDictionaryStorage);
 
+/// Whether [type] is or contains a dictionary type.
+bool _typeHasDictionary(DataType type) {
+  final t = _physicalType(type);
+  return t is DictionaryType ||
+      _childFields(t).any((f) => _typeHasDictionary(f.type));
+}
+
+/// Whether [type] contains a dictionary type below its top level.
+bool _typeNestsDictionary(DataType type) {
+  final t = _physicalType(type);
+  return t is DictionaryType
+      ? _typeHasDictionary(t.valueType)
+      : _childFields(t).any((f) => _typeHasDictionary(f.type));
+}
+
+/// [type] with every dictionary type replaced by its value type.
+DataType _decodedType(DataType type) {
+  if (!_typeHasDictionary(type)) return type;
+  Field decoded(Field f) => f.withType(_decodedType(f.type));
+  return switch (type) {
+    ExtensionType(:final storageType) => _decodedType(storageType),
+    DictionaryType(:final valueType) => _decodedType(valueType),
+    ListType() => ListType(
+      decoded(type.valueField),
+      offsetWidth: type.offsetWidth,
+      view: type.view,
+    ),
+    FixedSizeListType() => FixedSizeListType(
+      decoded(type.valueField),
+      type.size,
+    ),
+    StructType() => StructType([for (final f in type.fields) decoded(f)]),
+    MapType() => MapType(
+      decoded(type.keyField),
+      decoded(type.valueField),
+      keysSorted: type.keysSorted,
+      entriesName: type.entriesName,
+      entriesMetadata: type.entriesMetadata,
+    ),
+    UnionType() => UnionType(
+      [for (final f in type.fields) decoded(f)],
+      mode: type.mode,
+      typeIds: type.typeIds,
+    ),
+    RunEndEncodedType() => RunEndEncodedType(
+      type.runEndsField,
+      decoded(type.valuesField),
+    ),
+    _ => throw StateError('Not a nested type: $type'),
+  };
+}
+
+/// Encodes [array], of `_decodedType(type)`, as [type].
+Array _encodeDictionaries(Array array, DataType type) {
+  if (!_typeHasDictionary(type)) return array;
+  if (type is ExtensionType) {
+    final storage = _encodeDictionaries(array, type.storageType);
+    return Array._(
+      type,
+      storage.length,
+      storage.offset,
+      storage._physicalBuffers,
+      storage.children,
+      storage.dictionary,
+    );
+  }
+  if (type is DictionaryType) {
+    final encoded = _dictionaryEncode(array, 'mask');
+    final codes = encoded.indices.cast(type.indexType);
+    return Array._(
+      type,
+      codes.length,
+      codes.offset,
+      codes._physicalBuffers,
+      const [],
+      _encodeDictionaries(encoded.dictionary!, type.valueType),
+    );
+  }
+  final fields = _childFields(type);
+  return Array._(
+    type,
+    array.length,
+    array.offset,
+    array._physicalBuffers,
+    List.unmodifiable([
+      for (var c = 0; c < fields.length; c++)
+        _encodeDictionaries(array.children[c], fields[c].type),
+    ]),
+    null,
+  );
+}
+
+/// Builds [type], which nests a dictionary type, from host [values]. Scalars
+/// taken from arrays of [type] keep their storage.
+Array _arrayWithNestedDictionaries(
+  List<Object?> values,
+  DataType type,
+  bool safe,
+) {
+  if (values.isNotEmpty &&
+      values.every(
+        (v) =>
+            v == null ||
+            v is Scalar &&
+                v.type == type &&
+                (!v.isValid || v._source?.type == type),
+      )) {
+    final none = _nullArray(type, 1);
+    return _concatArrays([
+      for (final v in values)
+        v is Scalar && v.isValid ? v._source!.slice(v._index!, 1) : none,
+    ]);
+  }
+  return _encodeDictionaries(
+    array(
+      [for (final v in values) v is Scalar ? v.asDart() : v],
+      type: _decodedType(type),
+      safe: safe,
+    ),
+    type,
+  );
+}
+
 /// A length-[length] all-null array of [type] (PyArrow `nulls`).
 Array _nullArray(DataType type, int length) {
+  if (_typeNestsDictionary(type)) {
+    return _encodeDictionaries(_nullArray(_decodedType(type), length), type);
+  }
   final dt = _dictionaryType(type);
   if (dt == null) {
-    if (type is StructType && type.fields.any(_fieldHasDictionary)) {
-      return Array._(
-        type,
-        length,
-        0,
-        List.unmodifiable([Uint8List((length + 7) ~/ 8).asUnmodifiableView()]),
-        List.unmodifiable([
-          for (final f in type.fields) _nullArray(f.type, length),
-        ]),
-        null,
-      );
-    }
     return _encode(type, List<_Value?>.filled(length, null), null);
   }
   return _encode(
@@ -44,61 +157,25 @@ Array _nullArray(DataType type, int length) {
   );
 }
 
-bool _fieldHasDictionary(Field f) {
-  final t = _physicalType(f.type);
-  return t is DictionaryType || _childFields(t).any(_fieldHasDictionary);
-}
-
 // ---------------------------------------------------------------- take
-
-/// Selects logical positions of [array]; a null position yields null.
-Array _takeArray(Array array, List<int?> indices) {
-  final n = array.length;
-  for (final i in indices) {
-    if (i != null && (i < 0 || i >= n)) {
-      throw RangeError('Index $i out of bounds');
-    }
-  }
-  if (!_hasNestedDictionary(array)) {
-    return _encode(array.type, [
-      for (final i in indices) i == null ? null : array._rawValue(i),
-    ], array.dictionary);
-  }
-  final physical = array._storage;
-  if (physical is StructType && array.type is! ExtensionType) {
-    final validity = Uint8List((indices.length + 7) ~/ 8);
-    var anyNull = false;
-    for (var k = 0; k < indices.length; k++) {
-      final i = indices[k];
-      if (i != null && array._isValid(i)) {
-        validity[k >> 3] |= 1 << (k & 7);
-      } else {
-        anyNull = true;
-      }
-    }
-    return Array._(
-      physical,
-      indices.length,
-      0,
-      List.unmodifiable([anyNull ? validity.asUnmodifiableView() : null]),
-      List.unmodifiable([
-        for (var c = 0; c < array.children.length; c++)
-          _takeArray(array.children[c].slice(array.offset, n), indices),
-      ]),
-      null,
-    );
-  }
-  if (indices.isEmpty) return array.slice(0, 0);
-  return concatArrays([
-    for (final i in indices)
-      i == null ? _nullArray(array.type, 1) : array.slice(i, 1),
-  ]);
-}
 
 List<int?> _indexList(Object indices, DataType valuesType) {
   if (indices is Array) {
-    if (indices._storage is! IntegerType) {
+    final type = indices._storage;
+    if (type is! IntegerType) {
       throw _noKernel('array_take', [valuesType, indices.type]);
+    }
+    if (type.bitWidth <= 64) {
+      final bits = indices._physicalBuffers[0];
+      final data = indices._data;
+      final width = type.bitWidth ~/ 8;
+      final end = indices.offset + indices.length;
+      return [
+        for (var i = indices.offset; i < end; i++)
+          bits == null || _bitAt(bits, i)
+              ? _intAt(data, i, width, type.signed)
+              : null,
+      ];
     }
     return [
       for (var i = 0; i < indices.length; i++)
@@ -130,9 +207,12 @@ List<bool?> _maskList(Object mask, DataType valuesType) {
     if (mask._storage is! BooleanType) {
       throw ArrowNotImplementedError('Filter argument must be boolean type');
     }
+    final bits = mask._physicalBuffers[0];
+    final values = mask._physicalBuffers[1]!;
+    final end = mask.offset + mask.length;
     return [
-      for (var i = 0; i < mask.length; i++)
-        (mask._rawValue(i) as _BooleanValue?)?.value,
+      for (var i = mask.offset; i < end; i++)
+        bits == null || _bitAt(bits, i) ? _bitAt(values, i) : null,
     ];
   }
   if (mask is Iterable) {
@@ -249,112 +329,6 @@ ChunkedArray _dropNullChunked(ChunkedArray values) {
 
 // ---------------------------------------------------------------- sort
 
-/// One sort key column: class 0 = value, 1 = NaN, 2 = null.
-final class _SortKey {
-  _SortKey(this.classes, this.values, this.compare);
-  final Uint8List classes;
-  final List<Object?> values;
-  final int Function(Object?, Object?) compare;
-}
-
-int _compareNum(Object? a, Object? b) {
-  final x = a as num;
-  final y = b as num;
-  return x < y ? -1 : (x > y ? 1 : 0);
-}
-
-int _compareBig(Object? a, Object? b) => (a as BigInt).compareTo(b as BigInt);
-
-/// UTF-16 comparison adjusted to Unicode code point (UTF-8 byte) order.
-int _compareCodePoints(Object? a, Object? b) {
-  final x = a as String;
-  final y = b as String;
-  final n = math.min(x.length, y.length);
-  for (var i = 0; i < n; i++) {
-    var p = x.codeUnitAt(i);
-    var q = y.codeUnitAt(i);
-    if (p == q) continue;
-    p = p >= 0xd800 && p < 0xe000 ? p + 0x2000 : (p >= 0xe000 ? p - 0x800 : p);
-    q = q >= 0xd800 && q < 0xe000 ? q + 0x2000 : (q >= 0xe000 ? q - 0x800 : q);
-    return p < q ? -1 : 1;
-  }
-  return x.length.compareTo(y.length);
-}
-
-int _compareBytes(Object? a, Object? b) {
-  final x = a as Uint8List;
-  final y = b as Uint8List;
-  final n = math.min(x.length, y.length);
-  for (var i = 0; i < n; i++) {
-    if (x[i] != y[i]) return x[i] < y[i] ? -1 : 1;
-  }
-  return x.length.compareTo(y.length);
-}
-
-/// Sort keys for [column]; structs expand to their fields (parent nulls
-/// applied), dictionaries sort by their decoded values.
-List<_SortKey> _sortKeys(Array column) {
-  final type = column._storage;
-  if (type is DictionaryType) {
-    return _sortKeys(_dictionaryDecode(column));
-  }
-  if (type is StructType) {
-    return [for (final field in _flattenStruct(column)) ..._sortKeys(field)];
-  }
-  final n = column.length;
-  final classes = Uint8List(n);
-  final values = List<Object?>.filled(n, null);
-  if (type is NullType) {
-    classes.fillRange(0, n, 2);
-    return [_SortKey(classes, values, _compareNum)];
-  }
-  final int Function(Object?, Object?) compare;
-  switch (type) {
-    case BooleanType():
-    case FloatingType():
-      compare = _compareNum;
-    case IntegerType() || DecimalType() || DateType() || TimestampType():
-    case DurationType() || TimeType():
-      compare = _compareBig;
-    case Utf8Type():
-      compare = _compareCodePoints;
-    case BinaryType() || FixedSizeBinaryType():
-      compare = _compareBytes;
-    default:
-      throw _noKernel('array_sort_indices', [column.type]);
-  }
-  for (var i = 0; i < n; i++) {
-    var raw = column._rawValue(i);
-    while (raw is _ExtensionValue) {
-      raw = raw.storage;
-    }
-    switch (raw) {
-      case null:
-        classes[i] = 2;
-      case _BooleanValue(:final value):
-        values[i] = value ? 1 : 0;
-      case _FloatingValue():
-        final d = _floating(raw);
-        if (d.isNaN) {
-          classes[i] = 1;
-        } else {
-          values[i] = d;
-        }
-      case _IntegerValue(:final value) || _TemporalValue(:final value):
-        values[i] = value;
-      case _DecimalValue(:final unscaled):
-        values[i] = unscaled;
-      case _StringValue(:final value):
-        values[i] = value;
-      case _BinaryValue(:final bytes):
-        values[i] = bytes;
-      default:
-        throw _noKernel('array_sort_indices', [column.type]);
-    }
-  }
-  return [_SortKey(classes, values, compare)];
-}
-
 bool _descendingOrder(String order) => switch (order) {
   'ascending' => false,
   'descending' => true,
@@ -366,31 +340,6 @@ bool _nullsFirst(String nullPlacement) => switch (nullPlacement) {
   'at_start' => true,
   _ => throw ArgumentError('"$nullPlacement" is not a valid null placement'),
 };
-
-/// Stable lexicographic order of [length] rows over [keys], each with its
-/// own [descending] and [nullsAtStart] flag.
-List<int> _sortOrder(
-  int length,
-  List<_SortKey> keys,
-  List<bool> descending,
-  List<bool> nullsAtStart,
-) {
-  final order = List<int>.generate(length, (i) => i);
-  order.sort((x, y) {
-    for (var k = 0; k < keys.length; k++) {
-      final key = keys[k];
-      final cx = key.classes[x];
-      final cy = key.classes[y];
-      if (cx != cy) return nullsAtStart[k] ? cy - cx : cx - cy;
-      if (cx == 0) {
-        final r = key.compare(key.values[x], key.values[y]);
-        if (r != 0) return descending[k] ? -r : r;
-      }
-    }
-    return x - y;
-  });
-  return order;
-}
 
 Array _arrayOf(List<Object?> values, DataType type) =>
     array(values, type: type);
@@ -445,23 +394,14 @@ List<int> _sortArrayOrder(
 
 // ------------------------------------------------------------- hashing
 
-final Object _nullKey = Object();
-final Object _nanKey = Object();
-
-/// Hash key of a raw value: NaNs collapse, signed zeros stay distinct.
-Object _hashKey(_Value? raw) => switch (raw) {
-  null => _nullKey,
-  _FloatingValue() when _floating(raw).isNaN => _nanKey,
-  _ => raw,
-};
-
 /// First-occurrence positions and occurrence counts of distinct values.
 (List<int>, List<int>) _distinct(Array array) {
+  final keyAt = _hashKeys(array);
   final seen = <Object, int>{};
   final positions = <int>[];
   final counts = <int>[];
   for (var i = 0; i < array.length; i++) {
-    final key = _hashKey(array._rawValue(i));
+    final key = keyAt(i);
     final slot = seen[key];
     if (slot == null) {
       seen[key] = positions.length;
@@ -507,18 +447,20 @@ Array _dictionaryEncode(Array array, String nullEncoding) {
     }
     return array;
   }
-  final encodeNulls = _nullEncodingFlag(nullEncoding);
+  final encodeNulls =
+      _nullEncodingFlag(nullEncoding) || _hasLogicalValidity(array._storage);
+  final keyAt = _hashKeys(array);
   final seen = <Object, int>{};
   final positions = <int>[];
   final indices = <int?>[];
   for (var i = 0; i < array.length; i++) {
-    final raw = array._rawValue(i);
-    if (raw == null && !encodeNulls && !_hasLogicalValidity(array._storage)) {
+    final key = keyAt(i);
+    if (identical(key, _nullKey) && !encodeNulls) {
       indices.add(null);
       continue;
     }
     indices.add(
-      seen.putIfAbsent(_hashKey(raw), () {
+      seen.putIfAbsent(key, () {
         positions.add(i);
         return positions.length - 1;
       }),
@@ -606,11 +548,18 @@ Array _fillNullArray(Array array, Object? value) {
   if (array.nullCount == 0 || fill != null && !fill.isValid) return array;
   final dt = _dictionaryType(array.type);
   if (dt != null && array.type is! ExtensionType) {
-    final decoded = _dictionaryDecode(array);
-    final filled = _fillNullArray(
-      decoded,
-      fillArray == null ? fill!.asDart() : _dictionaryDecode(fillArray),
-    );
+    // Only null indices are filled; null dictionary values stay null.
+    final n = array.length;
+    final source = _concatArrays([
+      _dictionaryDecode(array),
+      fillArray == null
+          ? _arrayOf([fill!.asDart()], dt.valueType)
+          : _dictionaryDecode(fillArray),
+    ]);
+    final filled = _takeArray(source, [
+      for (var i = 0; i < n; i++)
+        array._isValid(i) ? i : (fillArray == null ? n : n + i),
+    ]);
     final encoded = _dictionaryEncode(filled, 'mask');
     final codes = encoded.indices.cast(dt.indexType);
     return Array._(
@@ -623,17 +572,6 @@ Array _fillNullArray(Array array, Object? value) {
     );
   }
   final n = array.length;
-  if (!_hasNestedDictionary(array) && array.dictionary == null) {
-    final fillRaw = fill?._rawValue;
-    return _encode(array.type, [
-      for (var i = 0; i < n; i++)
-        array._isValid(i)
-            ? array._rawValue(i)
-            : fillArray == null
-            ? fillRaw
-            : fillArray._rawValue(i),
-    ], null);
-  }
   final source = concatArrays([
     array,
     fillArray ?? _arrayOf([fill], array.type),

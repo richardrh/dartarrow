@@ -118,7 +118,6 @@ Array _floatBits(int bitWidth, List<int> bits, List<bool> valid) {
       case 4:
         data.setUint32(i * 4, bits[i], Endian.little);
       default:
-        // 64-bit samples here are below 2^32, so the halves stay web-safe.
         data.setUint32(i * 8, bits[i], Endian.little);
     }
   }

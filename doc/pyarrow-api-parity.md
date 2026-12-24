@@ -60,8 +60,6 @@ IPC readers report malformed input as `FormatException`.
   and `TemporalValue` otherwise; `Scalar.value` is the raw counter.
 - Map scalars convert to a `List` of `(key, value)` records; intervals to
   `IntervalValue`.
-- Under dart2js, integers beyond 2^53 are `BigInt` and whole-number doubles
-  are integers, so `array([1.0])` infers int64 there; pass an explicit type.
 
 ## Deliberate differences
 
@@ -93,7 +91,11 @@ expressed in Dart, dartarrow does something else:
   truncates toward the epoch); `take` on a zero-column table returns one row
   per index; `decompress` with a wrong `decompressedSize` raises
   `FormatException` (PyArrow pads with uninitialized bytes);
-  `Codec('lz4_raw').compressionLevel` is the real level (PyArrow: INT_MIN).
+  `Codec('lz4_raw').compressionLevel` is the real level (PyArrow: INT_MIN);
+  `RecordBatch.fromStructArray` applies parent nulls to union and run-end
+  encoded children (PyArrow aborts or ignores them).
+- **Float to decimal** rounds the exact binary value; PyArrow's result can
+  differ in the last digits of very large unscaled values (seen from about 1e28 up).
 - **Unspecified results.** Unsafe out-of-range float to integer casts wrap
   modulo 2^bitWidth, out-of-range float to decimal gives 0, and decimals
   narrowed beyond their precision raise `ArrowInvalid`; PyArrow's results

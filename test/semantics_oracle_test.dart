@@ -40,11 +40,6 @@ final _deviations = <RegExp, String>{
       'package:timezone omits local mean time before the first transition',
 };
 
-/// Where `int` is a JavaScript number, whole doubles are ints, `DateTime`
-/// keeps milliseconds and integers beyond 2^53 are BigInt: host inputs that
-/// differ from Python's are not replayable there.
-const _jsNumbers = identical(0, 0.0);
-
 Future<void> main() async {
   final cases = jsonDecode(await loadFixture(_fixture)) as List<Object?>;
   final groups = <String, List<Map<String, Object?>>>{};
@@ -57,12 +52,10 @@ Future<void> main() async {
     group(name, () {
       for (final c in members) {
         final input = c['input']! as Map<String, Object?>;
-        final skip = _jsNumbers && !_webReplayable(input)
-            ? 'host values differ under dart2js'
-            : _deviations.entries
-                  .where((e) => e.key.hasMatch(c['id']! as String))
-                  .firstOrNull
-                  ?.value;
+        final skip = _deviations.entries
+            .where((e) => e.key.hasMatch(c['id']! as String))
+            .firstOrNull
+            ?.value;
         test(c['id']! as String, skip: skip, () {
           final expected = _canonical(c['expected']);
           if (_integerToDictionary.hasMatch(c['id']! as String)) {
@@ -105,25 +98,6 @@ Map<String, Object?> _run(Object? Function() body) {
   } on Object catch (error) {
     return {'error': arrowErrorClass(error)};
   }
-}
-
-bool _webReplayable(Object? input) {
-  if (input is List) return input.every(_webReplayable);
-  if (input is! Map) return true;
-  if (input.containsKey('float')) {
-    final value = _host(input) as num;
-    return !(value.isFinite && value == value.truncateToDouble());
-  }
-  if (input.containsKey('int')) return false;
-  if (input.containsKey('datetime')) {
-    return (input['datetime']! as String).contains(RegExp(r'\.\d{3}\d*[1-9]'))
-        ? false
-        : true;
-  }
-  if (input['op'] == 'error') {
-    return true;
-  }
-  return input.values.every(_webReplayable);
 }
 
 pa.DataType _type(Object? json) =>

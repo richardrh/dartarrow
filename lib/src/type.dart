@@ -300,27 +300,26 @@ sealed class DataType {
     }
   }
 
+  /// Whether both types are the same. As in PyArrow, field metadata and the
+  /// child field names of lists and maps only count with [checkMetadata].
   bool equals(DataType other, {bool checkMetadata = false}) {
     if (this is ListType && other is ListType) {
       final self = this as ListType;
       return self.offsetWidth == other.offsetWidth &&
           self.view == other.view &&
-          self.valueField.equals(
-            other.valueField,
-            checkMetadata: checkMetadata,
-          );
+          _itemFieldEquals(self.valueField, other.valueField, checkMetadata);
     }
     if (this is MapType && other is MapType) {
       final self = this as MapType;
       return self.keysSorted == other.keysSorted &&
-          self.entriesName == other.entriesName &&
           (!checkMetadata ||
-              _metadataEquals(self.entriesMetadata, other.entriesMetadata)) &&
-          self.keyField.equals(other.keyField, checkMetadata: checkMetadata) &&
-          self.valueField.equals(
-            other.valueField,
-            checkMetadata: checkMetadata,
-          );
+              self.entriesName == other.entriesName &&
+                  _metadataEquals(
+                    self.entriesMetadata,
+                    other.entriesMetadata,
+                  )) &&
+          _itemFieldEquals(self.keyField, other.keyField, checkMetadata) &&
+          _itemFieldEquals(self.valueField, other.valueField, checkMetadata);
     }
     if (this is UnionType && other is UnionType) {
       final self = this as UnionType;
@@ -353,10 +352,7 @@ sealed class DataType {
     if (this is FixedSizeListType && other is FixedSizeListType) {
       final self = this as FixedSizeListType;
       return self.size == other.size &&
-          self.valueField.equals(
-            other.valueField,
-            checkMetadata: checkMetadata,
-          );
+          _itemFieldEquals(self.valueField, other.valueField, checkMetadata);
     }
     if (this is StructType && other is StructType) {
       final fields = (this as StructType).fields;
@@ -399,14 +395,15 @@ sealed class DataType {
       ListType,
       type.offsetWidth,
       type.view,
-      type.valueField,
+      type.valueField.type,
+      type.valueField.nullable,
     ),
     MapType type => Object.hash(
       MapType,
-      type.keyField,
-      type.valueField,
+      type.keyField.type,
+      type.valueField.type,
+      type.valueField.nullable,
       type.keysSorted,
-      type.entriesName,
     ),
     UnionType type => Object.hash(
       UnionType,
@@ -422,7 +419,8 @@ sealed class DataType {
     FixedSizeListType type => Object.hash(
       FixedSizeListType,
       type.size,
-      type.valueField,
+      type.valueField.type,
+      type.valueField.nullable,
     ),
     StructType type => Object.hash(StructType, Object.hashAll(type.fields)),
     DictionaryType type => Object.hash(
@@ -666,6 +664,13 @@ final class FixedSizeBinaryType extends DataType {
   };
 }
 
+/// Equality of list and map child fields, whose names are not significant
+/// without [checkMetadata].
+bool _itemFieldEquals(Field left, Field right, bool checkMetadata) =>
+    checkMetadata
+    ? left.equals(right, checkMetadata: true)
+    : left.nullable == right.nullable && left.type.equals(right.type);
+
 final class DateType extends DataType {
   const DateType([this.unit = DateUnit.day]);
   final DateUnit unit;
@@ -677,7 +682,9 @@ final class DateType extends DataType {
 }
 
 final class TimestampType extends DataType {
-  const TimestampType(this.unit, {this.timeZone});
+  /// An empty [timeZone] means none, as in PyArrow.
+  const TimestampType(this.unit, {String? timeZone})
+    : timeZone = timeZone == '' ? null : timeZone;
   final TimeUnit unit;
   final String? timeZone;
   @override

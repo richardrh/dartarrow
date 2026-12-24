@@ -219,13 +219,16 @@ BigInt _timeCounter(BigInt value, TimeUnit unit, bool safe) =>
 
 /// Arrow's string form of a temporal value: ISO dates and times, timestamps
 /// as `YYYY-MM-DD HH:MM:SS[.fraction]` in the zone's wall time followed by
-/// `Z` (zone `UTC`) or the `±HHMM` offset, durations as their counter.
+/// `Z` (zone `UTC`) or the `±HHMM` offset, durations as their counter. Years
+/// outside ±32767 print as out of range; zoned timestamps fail instead.
 String _formatTemporal(BigInt counter, DataType type) {
   switch (type) {
     case DateType(:final unit):
+      // Arrow truncates date64 toward the epoch.
       return _formatDate(
-        unit == DateUnit.day ? counter : _floorDivide(counter, _millisPerDay),
-      );
+            unit == DateUnit.day ? counter : counter ~/ _millisPerDay,
+          ) ??
+          '<value out of range: $counter>';
     case TimeType(:final unit):
       return _formatTimeOfDay(counter, unit);
     case DurationType():
@@ -237,7 +240,12 @@ String _formatTemporal(BigInt counter, DataType type) {
       final local = counter + BigInt.from(offset) * perSecond;
       final perDay = _secondsPerDay * perSecond;
       final days = _floorDivide(local, perDay);
-      final text = StringBuffer(_formatDate(days))
+      final date = _formatDate(days);
+      if (date == null) {
+        if (zone == null) return '<value out of range: $counter>';
+        throw ArrowInvalid('Failed formatting timestamp: $counter');
+      }
+      final text = StringBuffer(date)
         ..write(' ')
         ..write(_formatTimeOfDay(local - days * perDay, unit));
       if (zone != null) {
@@ -259,7 +267,12 @@ String _formatTemporal(BigInt counter, DataType type) {
 
 String _pad(Object value, int width) => value.toString().padLeft(width, '0');
 
-String _formatDate(BigInt days) {
+final _firstPrintableDay = BigInt.from(_daysFromCivil(-32767, 1, 1));
+final _lastPrintableDay = BigInt.from(_daysFromCivil(32767, 12, 31));
+
+/// `YYYY-MM-DD`, or null for a year Arrow cannot format.
+String? _formatDate(BigInt days) {
+  if (days < _firstPrintableDay || days > _lastPrintableDay) return null;
   final (year, month, day) = _civilFromDays(days.toInt());
   final yearText = year < 0 ? '-${_pad(-year, 4)}' : _pad(year, 4);
   return '$yearText-${_pad(month, 2)}-${_pad(day, 2)}';
@@ -315,8 +328,8 @@ bool _validDate(int year, int month, int day) {
 final _isoDate = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$');
 final _isoTimestamp = RegExp(
   r'^(\d{4})-(\d{2})-(\d{2})'
-  r'(?:[ T](\d{2})(?::(\d{2})(?::(\d{2})(?:\.(\d{1,9}))?)?)?)?'
-  r'(Z|[+-]\d{2}(?::?\d{2})?)?$',
+  r'(?:[ T](\d{2})(?::(\d{2})(?::(\d{2})(?:\.(\d{1,9}))?)?)?'
+  r'(Z|[+-]\d{2}(?::?\d{2})?)?)?$',
 );
 
 /// Days since the epoch of an ISO `YYYY-MM-DD` date, or null.
@@ -343,9 +356,9 @@ _TemporalValue _parseDate(String text, DateType type) {
 
 /// Arrow's ISO-8601 string-to-timestamp cast: a date, optionally a space or
 /// `T` and `HH`, `HH:MM`, `HH:MM:SS` or `HH:MM:SS.f` (no more fractional
-/// digits than the unit holds), then optionally `Z`, `±HH`, `±HHMM` or
-/// `±HH:MM`. A zone offset is required for a zoned type and rejected for a
-/// naive one; the result must fit int64.
+/// digits than the unit holds), a time optionally followed by `Z`, `±HH`,
+/// `±HHMM` or `±HH:MM`. A zone offset is required for a zoned type and
+/// rejected for a naive one; the result must fit int64.
 _TemporalValue _parseTimestamp(String text, TimestampType type) {
   ArrowInvalid invalid() =>
       ArrowInvalid("Failed to parse string: '$text' as a scalar of $type");

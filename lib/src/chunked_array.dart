@@ -154,7 +154,7 @@ final class ChunkedArray {
 
   /// Casts every chunk; like PyArrow, a converting cast drops empty chunks.
   ChunkedArray cast(DataType type, {bool safe = true}) {
-    if (type == this.type) return this;
+    if (type.equals(this.type, checkMetadata: true)) return this;
     _checkCast(this.type, type);
     return ChunkedArray([
       for (final chunk in chunks)
@@ -273,9 +273,7 @@ final class ChunkedArray {
 ChunkedArray chunkedArray(Iterable<Object?> chunks, {DataType? type}) =>
     ChunkedArray(chunks, type: type);
 
-/// Signed 64-bit maximum, parsed at runtime because the literal cannot be
-/// represented on dart2js (where it rounds to 2^63, still a sound bound).
-final int _int64Max = int.parse('9223372036854775807');
+const int _int64Max = 0x7fffffffffffffff;
 
 int _checkedLengthAdd(int total, int length) {
   if (length > _int64Max - total) {

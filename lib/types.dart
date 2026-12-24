@@ -132,5 +132,4 @@ bool isIntegerValue(Object? value) => value is int || value is BigInt;
 
 /// Whether [value] is a host floating-point number, as PyArrow's
 /// `is_float_value`.
-/// Whole numbers count as integers on dart2js, where they are also doubles.
-bool isFloatValue(Object? value) => value is double && value is! int;
+bool isFloatValue(Object? value) => value is double;

@@ -11,7 +11,7 @@
 ///
 /// Readers and writers work on in-memory bytes. Readers return zero-copy
 /// views over uncompressed bodies, decode LZ4_FRAME and ZSTD compressed
-/// bodies (LZ4 only on the web), support dictionary replacement and delta
+/// bodies, support dictionary replacement and delta
 /// batches in streams, and are bounded by [IpcLimits]. Writers emit
 /// uncompressed little-endian V5 output.
 ///

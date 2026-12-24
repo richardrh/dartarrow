@@ -9,10 +9,6 @@ import 'package:libcompress/libcompress.dart' as libcompress;
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
-import 'ipc_compression_vm.dart'
-    if (dart.library.js_interop) 'ipc_compression_web.dart'
-    as ipc_compression;
-
 part 'array.dart';
 part 'array_extended.dart';
 part 'batch.dart';
@@ -32,6 +28,7 @@ part 'ipc_compression.dart';
 part 'ipc_flatbuffers.dart';
 part 'ipc_message.dart';
 part 'ipc_schema.dart';
+part 'kernels.dart';
 part 'error.dart';
 part 'metadata.dart';
 part 'selection.dart';

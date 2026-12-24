@@ -26,7 +26,7 @@ int _referencedRange(Array array, DataType type, int offset, int length) {
     final data = ByteData.sublistView(buffers[1]!);
     return width == 4
         ? data.getInt32(index * 4, Endian.little)
-        : _int64At(data, index * 8);
+        : data.getInt64(index * 8, Endian.little);
   }
 
   switch (t) {

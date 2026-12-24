@@ -52,6 +52,13 @@ Array array(
         Iterable.generate(input.length, at).any((v) => v is Uint8List)) {
       dtype = const BinaryType();
     }
+    if (_typeNestsDictionary(dtype)) {
+      return _arrayWithNestedDictionaries(
+        [for (var i = 0; i < input.length; i++) at(i)],
+        dtype,
+        safe,
+      );
+    }
     if (dtype is DictionaryType) {
       final unique = <_Value?>[];
       final lookup = <_Value, int>{};
@@ -412,10 +419,7 @@ Array _encodeNative(
         validity.fillRange(0, validity.length, 255);
       }
       validity[i >> 3] &= ~(1 << (i & 7));
-    } else if (integer != null &&
-        width <= 8 &&
-        native is int &&
-        _isHostInteger(native)) {
+    } else if (integer != null && width <= 8 && native is int) {
       if (native < integerMinimum || native > integerMaximum) {
         throw ArrowInvalid(
           'Integer $native outside ${integer.minimum}..${integer.maximum}',
@@ -430,13 +434,11 @@ Array _encodeNative(
         case 4:
           bytes.setInt32(start, native, Endian.little);
         case 8:
-          _setInt64(bytes, start, native);
+          bytes.setInt64(start, native, Endian.little);
       }
     } else if (type is BooleanType && native is bool) {
       if (native) data[i >> 3] |= 1 << (i & 7);
-    } else if (type is FloatingType &&
-        native is double &&
-        !_isHostInteger(native)) {
+    } else if (type is FloatingType && native is double) {
       final start = i * width;
       switch (width) {
         case 2:
@@ -478,7 +480,7 @@ Array _encodeNative(
       if (width == 4) {
         bytes.setInt32((i + 1) * width, payload!.length, Endian.little);
       } else {
-        _setInt64(bytes, (i + 1) * width, payload!.length);
+        bytes.setInt64((i + 1) * width, payload!.length, Endian.little);
       }
     }
   }

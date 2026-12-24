@@ -236,6 +236,7 @@ class Scalar {
   bool equals(Scalar other) {
     if (type != other.type || isValid != other.isValid) return false;
     if (!isValid) return true;
+    if (type is RunEndEncodedType) return _selected().equals(other._selected());
     if (this is DictionaryScalar && other is DictionaryScalar) {
       final left = this as DictionaryScalar;
       return left.index.equals(other.index) &&
@@ -316,7 +317,23 @@ class Scalar {
   }
 
   Scalar cast(DataType targetType, {bool safe = true}) {
-    if (type == targetType) return this;
+    if (type == targetType) {
+      if (type.equals(targetType, checkMetadata: true)) return this;
+      final source = _source;
+      if (source != null) {
+        return _retype(source.slice(_index!, 1), targetType)[0];
+      }
+      final dictionary = this is DictionaryScalar
+          ? (this as DictionaryScalar).dictionary
+          : _dictionary;
+      return Scalar._fromRaw(
+        targetType,
+        _rawValue,
+        dictionary: dictionary == null
+            ? null
+            : _retype(dictionary, _dictionaryType(targetType)!.valueType),
+      );
+    }
     _checkCast(type, targetType);
     try {
       if (this is DictionaryScalar && targetType is! DictionaryType) {
@@ -508,6 +525,9 @@ final class DictionaryScalar extends Scalar {
 int _logicalScalarHash(Scalar scalar) {
   if (!scalar.isValid) return 0;
   if (scalar is DictionaryScalar) return _logicalScalarHash(scalar.value);
+  if (scalar.type is RunEndEncodedType) {
+    return _logicalScalarHash(scalar._selected());
+  }
   final raw = scalar._rawValue!;
   if (raw is _FloatingValue) {
     final value = _floating(raw);
@@ -547,7 +567,7 @@ int _logicalScalarHash(Scalar scalar) {
       ),
     );
   }
-  return raw.hashCode;
+  return _rawHash(raw);
 }
 
 BigInt _integer(Object value) {
@@ -559,63 +579,35 @@ BigInt _integer(Object value) {
 final _minInt = -(BigInt.one << 63);
 final _maxInt = (BigInt.one << 63) - BigInt.one;
 
-/// True on platforms whose `int` is a JavaScript number (dart2js).
-const bool _jsNumbers = identical(0, 0.0);
-final _maxSafeInt = BigInt.parse('9007199254740991');
+/// An `int` within int64, otherwise `BigInt`.
+Object _nativeInteger(BigInt value) => value.isValidInt ? value.toInt() : value;
 
-/// Whether [value] survives `toInt()` exactly on this platform: within int64,
-/// and within ±(2^53 − 1) where `int` is a JavaScript number.
-bool _fitsHostInt(BigInt value) => _jsNumbers
-    ? value.abs() <= _maxSafeInt
-    : value >= _minInt && value <= _maxInt;
+bool _isHostInteger(Object? value) => value is int || value is BigInt;
 
-/// An `int` where exactly representable on this platform, otherwise `BigInt`.
-Object _nativeInteger(BigInt value) =>
-    _fitsHostInt(value) ? value.toInt() : value;
-
-/// Whether a host number is an integer for inference and encoding purposes.
-/// Non-finite values and negative zero are always floating, including on
-/// dart2js where `double.infinity is int` and `-0.0 is int` hold. Where `int`
-/// is a JavaScript number, a whole number is an integer only inside the
-/// 64-bit domain the library stores (−2^63 ≤ v < 2^64); larger magnitudes
-/// such as `1e300` are floating, as on the VM.
-bool _isHostInteger(Object? value) =>
-    value is BigInt ||
-    value is int &&
-        value.isFinite &&
-        !(value == 0 && value.isNegative) &&
-        (!_jsNumbers ||
-            (value >= -9.223372036854775808e18 &&
-                value < 1.8446744073709551616e19));
+double _halfToDouble(int bits) {
+  final negative = bits & 0x8000 != 0;
+  final exponent = (bits >> 10) & 31;
+  final fraction = bits & 1023;
+  if (exponent == 31) {
+    return fraction == 0
+        ? (negative ? double.negativeInfinity : double.infinity)
+        : double.nan;
+  }
+  final magnitude = exponent == 0
+      ? fraction * math.pow(2, -24).toDouble()
+      : (1024 + fraction) * math.pow(2, exponent - 25).toDouble();
+  return negative ? -magnitude : magnitude;
+}
 
 double _floating(_FloatingValue value) {
-  if (value.bitWidth == 16) {
-    final bits = value.bits.toInt();
-    final negative = bits & 0x8000 != 0;
-    final exponent = (bits >> 10) & 31;
-    final fraction = bits & 1023;
-    if (exponent == 31) {
-      return fraction == 0
-          ? (negative ? double.negativeInfinity : double.infinity)
-          : double.nan;
-    }
-    final magnitude = exponent == 0
-        ? fraction * math.pow(2, -24).toDouble()
-        : (1024 + fraction) * math.pow(2, exponent - 25).toDouble();
-    return negative ? -magnitude : magnitude;
-  }
+  if (value.bitWidth == 16) return _halfToDouble(value.bits.toInt());
   final data = ByteData(value.bitWidth ~/ 8);
   if (value.bitWidth == 32) {
     data.setUint32(0, value.bits.toInt(), Endian.little);
     return data.getFloat32(0, Endian.little);
   }
-  data.setUint32(
-    0,
-    (value.bits & BigInt.from(0xffffffff)).toInt(),
-    Endian.little,
-  );
-  data.setUint32(4, (value.bits >> 32).toInt(), Endian.little);
-  return data.getFloat64(0, Endian.little);
+  data.setInt64(0, value.bits.toSigned(64).toInt());
+  return data.getFloat64(0);
 }
 
 Object _temporal(DataType type, BigInt counter) {
@@ -659,21 +651,10 @@ Object _temporal(DataType type, BigInt counter) {
         });
   }
   if (type is DurationType) {
-    // `Duration` stores a microsecond `int`, exact only within ±(2^53 − 1)
-    // where `int` is a JavaScript number.
-    if (!_fitsHostInt(micros)) return fallback();
+    if (!micros.isValidInt) return fallback();
     return Duration(microseconds: micros.toInt());
   }
-  // `DateTime` holds ±8.64e15 ms plus a microsecond part on every platform;
-  // build it from whole milliseconds so dart2js never sees an unsafe int.
-  if (micros.abs() > BigInt.parse('8640000000000000000')) return fallback();
-  final millis = micros ~/ BigInt.from(1000);
-  var rest = (micros - millis * BigInt.from(1000)).toInt();
-  var whole = millis.toInt();
-  if (rest < 0) {
-    whole -= 1;
-    rest += 1000;
-  }
-  final time = DateTime.fromMillisecondsSinceEpoch(whole, isUtc: true);
-  return rest == 0 ? time : time.add(Duration(microseconds: rest));
+  // The range of `DateTime`.
+  if (micros.abs() > BigInt.from(8640000000000000000)) return fallback();
+  return DateTime.fromMicrosecondsSinceEpoch(micros.toInt(), isUtc: true);
 }

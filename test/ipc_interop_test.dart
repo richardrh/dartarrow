@@ -17,7 +17,6 @@
 // Gaps are explicit: every fixture listed in [_knownGaps] must still fail
 // with the recorded error type. A gap that starts passing fails the test so
 // the list is kept honest, and any failure outside the list fails as usual.
-@TestOn('vm')
 library;
 
 import 'dart:convert';

@@ -12,6 +12,12 @@ topics:
   - columnar
   - serialization
   - pyarrow
+platforms:
+  android:
+  ios:
+  linux:
+  macos:
+  windows:
 environment:
   sdk: ^3.13.0
 dependencies:
