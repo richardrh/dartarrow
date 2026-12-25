@@ -48,8 +48,33 @@ final class _FileTextSource extends _TextSource {
   }
 }
 
+final class _InputTextSource extends _TextSource {
+  _InputTextSource(this._file);
+  final InputFile _file;
+  int _at = 0;
+  bool _closed = false;
+
+  @override
+  Uint8List? next(int size) {
+    if (_closed || _at >= _file.length) return null;
+    final block = _file.readAt(_at, math.min(size, _file.length - _at));
+    _at += block.length;
+    return block;
+  }
+
+  @override
+  void close() {
+    if (!_closed) _file.close();
+    _closed = true;
+  }
+}
+
 /// Opens [source]; [encoding] other than UTF-8 is transcoded to UTF-8.
 _TextSource _openText(Object source, [String encoding = 'utf8']) {
+  if (source is InputFile) {
+    if (_isUtf8Name(encoding)) return _InputTextSource(source);
+    return _openText(_using<Uint8List>(source, _contentOf), encoding);
+  }
   final String? path = switch (source) {
     final String path => path,
     final File file => file.path,

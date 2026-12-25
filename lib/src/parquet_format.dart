@@ -194,8 +194,9 @@ sealed class _PqSource {
     final File file => _PqFileSource(file.openSync()),
     final Uint8List bytes => _PqMemorySource(bytes),
     final Buffer buffer => _PqMemorySource(buffer.bytes),
+    final InputFile file => _PqInputSource(file),
     _ => throw ArrowTypeError(
-      'Expected a path, File, Uint8List or Buffer, not ${source.runtimeType}',
+      'Expected a path, File, InputFile, Uint8List or Buffer, not ${source.runtimeType}',
     ),
   };
 
@@ -216,6 +217,20 @@ final class _PqMemorySource extends _PqSource {
   @override
   Uint8List read(int offset, int length) =>
       Uint8List.sublistView(_bytes, offset, offset + length);
+}
+
+final class _PqInputSource extends _PqSource {
+  _PqInputSource(this._file) : super._();
+  final InputFile _file;
+
+  @override
+  int get length => _file.length;
+
+  @override
+  Uint8List read(int offset, int length) => _file.readAt(offset, length);
+
+  @override
+  void close() => _file.close();
 }
 
 final class _PqFileSource extends _PqSource {

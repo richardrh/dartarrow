@@ -1614,25 +1614,31 @@ int _pqRowsIn(Int32List rep, int from, int to) {
 
 // --------------------------------------------------------------- write --
 
-/// The target of a writer: a file, or memory.
+/// The target of a writer: a file, a caller's sink, or memory.
 final class _PqTarget {
   _PqTarget(Object? where)
     : _file = switch (where) {
         null => null,
         final String path => File(path).openSync(mode: FileMode.write),
         final File file => file.openSync(mode: FileMode.write),
+        Sink<List<int>>() => null,
         _ => throw ArrowTypeError(
-          'Expected a path, a File or null, not ${where.runtimeType}',
+          'Expected a path, a File, a Sink<List<int>> or null, not '
+          '${where.runtimeType}',
         ),
-      };
+      },
+      _sink = where is Sink<List<int>> ? where : null;
 
   final RandomAccessFile? _file;
+  final Sink<List<int>>? _sink;
   final BytesBuilder _memory = BytesBuilder(copy: false);
   int position = 0;
 
   void add(Uint8List bytes) {
     if (_file case final file?) {
       file.writeFromSync(bytes);
+    } else if (_sink case final sink?) {
+      sink.add(bytes);
     } else {
       _memory.add(bytes);
     }
@@ -1644,14 +1650,15 @@ final class _PqTarget {
       file.closeSync();
       return null;
     }
+    if (_sink != null) return null;
     return _memory.takeBytes();
   }
 }
 
 /// Writes Parquet files, as PyArrow's `parquet.ParquetWriter`.
 ///
-/// [where] is a path, a `File`, or null to collect the file in memory and
-/// return it from [close]. Each [writeTable] or [writeBatch] call adds at
+/// [where] is a path, a `File`, a `Sink<List<int>>` that is left open, or null
+/// to collect the file in memory and return it from [close]. Each [writeTable] or [writeBatch] call adds at
 /// least one row group, written out before the call returns.
 final class ParquetWriter {
   /// Opens a writer of tables with [schema]. The options are those of
@@ -2075,7 +2082,8 @@ String _pqStoreSchema(Schema schema) => base64Encode(schema.serialize().bytes);
 
 /// Writes [table] to a Parquet file, as `pyarrow.parquet.write_table`.
 ///
-/// [where] is a path, a `File`, or null to return the file's bytes.
+/// [where] is a path, a `File`, a `Sink<List<int>>` that is left open, or null
+/// to return the file's bytes.
 ///
 /// [version] (`'1.0'`, `'2.4'` or `'2.6'`) picks the logical types;
 /// [useDictionary], [writeStatistics], [useByteStreamSplit] and

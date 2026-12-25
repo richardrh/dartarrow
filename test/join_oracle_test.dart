@@ -8,6 +8,7 @@ import 'package:test/test.dart';
 
 import 'conformance/fixture_loader.dart';
 import 'support/arrow_error_class.dart';
+import 'support/expression.dart';
 
 const _fixture = 'test/conformance/fixtures/join_pyarrow.json';
 
@@ -67,6 +68,9 @@ Future<void> main() async {
               leftSuffix: args['left_suffix'] as String?,
               rightSuffix: args['right_suffix'] as String?,
               coalesceKeys: args['coalesce_keys'] as bool? ?? true,
+              filterExpression: args['filter_expression'] == null
+                  ? null
+                  : expression(args['filter_expression']),
             );
       final expected = c['expected']! as Map<String, Object?>;
       if (_superset.hasMatch(id)) {

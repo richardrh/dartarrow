@@ -19,6 +19,7 @@ import pyarrow as pa
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from arrow_errors import dart_error_class as error_class  # noqa: E402
+from expressions import E  # noqa: E402
 
 OUT = Path('test/conformance/fixtures/join_pyarrow.json')
 NAN = math.nan
@@ -62,7 +63,10 @@ def table_id(table):
 def case(name, kind, left, right, args):
     try:
         if kind == 'join':
-            result = left.join(right, use_threads=False, **args)
+            given = dict(args)
+            if 'filter_expression' in given:
+                given['filter_expression'] = E(given['filter_expression'])
+            result = left.join(right, use_threads=False, **given)
         else:
             result = left.join_asof(right, **args)
         expected = {'value': table_id(normalized(result))}
@@ -315,12 +319,33 @@ def asof_cases():
              {'on': 't', 'by': 'g', 'tolerance': rng.choice([-20, -3, 0, 3, 20])})
 
 
+def filter_cases():
+    left = pa.table({'k': [1, 1, 2, 3, None], 'a': [1, 2, 3, 4, 5]})
+    right = pa.table({'q': [1, 1, 2, 4, None], 'b': [1, 5, 9, 0, 7], 's': ['x', 'y', None, 'x', 'x']})
+    a, b, k, q, s = (['field', n] for n in 'abkqs')
+    filters = {
+        'greater': ['>', b, a], 'left': ['>', a, ['scalar', 1]], 'right': ['==', s, ['scalar', 'y']],
+        'keys': ['&', ['==', k, q], ['>', b, ['scalar', 1]]], 'true': ['scalar', True], 'false': ['scalar', False],
+        'null': ['>', b, ['scalar', None]], 'isnull': ['is_null', s, False], 'computed': ['==', ['+', a, b], ['scalar', 7]],
+        'missing': ['>', ['field', 'zz'], ['scalar', 1]], 'number': a, 'nulltype': ['scalar', None],
+    }
+    for name, tree in filters.items():
+        for join_type in JOIN_TYPES:
+            for coalesce in (True, False):
+                case(f'filter.{name}.{join_type}.{coalesce}', 'join', left, right,
+                     {'keys': 'k', 'right_keys': 'q', 'join_type': join_type, 'coalesce_keys': coalesce, 'filter_expression': tree})
+    same = pa.table({'k': [1, 2], 'a': [0, 9]})
+    for name, tree in {'ambiguous': ['>', a, ['scalar', 1]], 'key': ['>', k, ['scalar', 1]], 'suffixed': ['>', ['field', 'a_r'], ['scalar', 1]]}.items():
+        case(f'filter.{name}', 'join', left, same, {'keys': 'k', 'right_suffix': '_r', 'filter_expression': tree})
+
+
 def main():
     key_cases()
     payload_cases()
     naming_cases()
     random_cases()
     asof_cases()
+    filter_cases()
     rows = ',\n'.join(json.dumps(c) for c in CASES)
     tables = ',\n'.join(json.dumps(t) for t in TABLES)
     OUT.write_text('{"tables": [\n' + tables + '\n],\n"cases": [\n' + rows + '\n]}\n')

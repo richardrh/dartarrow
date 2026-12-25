@@ -105,13 +105,25 @@ final class _IpcFile implements _IpcSource {
   }
 }
 
-/// Bytes, a [Buffer], a path or a [File] as an [_IpcSource].
+final class _IpcInput implements _IpcSource {
+  _IpcInput(this.file);
+  final InputFile file;
+  @override
+  int get length => file.length;
+  @override
+  Uint8List read(int position, int count) => file.readAt(position, count);
+  @override
+  void close() => file.close();
+}
+
+/// Bytes, a [Buffer], a path, a [File] or an [InputFile] as an [_IpcSource].
 _IpcSource _ipcSource(Object source) => switch (source) {
   _IpcSource() => source,
   Uint8List() => _IpcBytes(source),
   Buffer() => _IpcBytes(source.bytes),
   String() => _IpcFile(File(source).openSync()),
   File() => _IpcFile(source.openSync()),
+  InputFile() => _IpcInput(source),
   _ => throw ArrowTypeError(
     'Expected bytes, a Buffer, a path or a File, got ${source.runtimeType}',
   ),
@@ -600,18 +612,18 @@ final class _IpcOutput {
         _file = File(sink).openSync(mode: FileMode.write);
       case File():
         _file = sink.openSync(mode: FileMode.write);
-      case IOSink():
+      case Sink<List<int>>():
         _sink = sink;
       default:
         throw ArrowTypeError(
-          'Expected a path, a File or an IOSink, got ${sink.runtimeType}',
+          'Expected a path, a File or a Sink<List<int>>, got ${sink.runtimeType}',
         );
     }
   }
 
   BytesBuilder? _memory;
   RandomAccessFile? _file;
-  IOSink? _sink;
+  Sink<List<int>>? _sink;
   int length = 0;
 
   void add(Uint8List bytes) {
