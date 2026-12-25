@@ -623,68 +623,70 @@ _PqProjection _pqProject(ParquetFile file, String name) {
   );
 }
 
-typedef _PqCondition = (String, String, Object?);
+/// [filters] as an expression, as `pyarrow.parquet.filters_to_expression`:
+/// `(column, operator, value)` records that all must hold, or a list of such
+/// lists of which one must; see [readTable]. An [Expression] is itself.
+Expression filtersToExpression(Object filters) {
+  if (filters is Expression) return filters;
+  Expression one(Object? condition) {
+    if (condition is! (String, String, Object?)) {
+      throw ArgumentError.value(
+        condition,
+        'filters',
+        'Expected (column, operator, value) records',
+      );
+    }
+    final (name, op, value) = condition;
+    final field = Expression.field(name);
+    Expression among() => value is Iterable<Object?>
+        ? field.isin(value is List ? value : value.toList())
+        : value is Array
+        ? field.isin(value)
+        : throw ArrowTypeError("'$op' needs a list of values, not $value");
+    return switch (op) {
+      '=' || '==' => field.equal(value),
+      '!=' => field.notEqual(value),
+      '<' => field < value,
+      '>' => field > value,
+      '<=' => field <= value,
+      '>=' => field >= value,
+      'in' => among(),
+      'not in' => ~among(),
+      _ => throw ArgumentError.value(op, 'filters', 'Unknown operator'),
+    };
+  }
 
-/// Filters in PyArrow's form: conditions joined by "and", or a list of such
-/// lists joined by "or".
-List<List<_PqCondition>> _pqConditions(List<Object?> filters) {
-  List<_PqCondition> all(List<Object?> conditions) => [
-    for (final condition in conditions)
-      condition is _PqCondition
-          ? condition
-          : throw ArgumentError.value(
-              condition,
-              'filters',
-              'Expected (column, operator, value) records',
-            ),
-  ];
-  if (filters.isEmpty || !filters.every((f) => f is List<Object?>)) {
-    return [all(filters)];
+  Expression all(List<Object?> conditions) => conditions.isEmpty
+      ? throw ArgumentError('Malformed filters')
+      : conditions.map(one).reduce((a, b) => a & b);
+  if (filters is! List<Object?>) {
+    throw ArrowTypeError('Expected a list or an Expression for filters');
   }
-  final groups = [for (final f in filters) all(f! as List<Object?>)];
-  if (groups.any((group) => group.isEmpty)) {
-    throw ArgumentError.value(filters, 'filters', 'Empty condition list');
-  }
-  return groups;
+  return filters.isNotEmpty && filters.every((f) => f is List<Object?>)
+      ? filters.map((f) => all(f! as List<Object?>)).reduce((a, b) => a | b)
+      : all(filters);
 }
 
-/// The mask of one condition on [column].
-Object _pqCompare(ChunkedArray column, String op, Object? value) {
-  // As `is_in`: never null, and a null in the list matches nulls.
-  ChunkedArray membership() {
-    if (value is! Iterable<Object?>) {
-      throw ArgumentError.value(value, 'filters', "'$op' needs a list");
-    }
-    var mask = ChunkedArray._([
-      for (final chunk in column.chunks)
-        _booleans(chunk.length, null, (_) => false),
-    ], const BooleanType());
-    for (final item in value) {
-      final equal = item == null
-          ? column.isNull()
-          : callFunction('equal', [column, item]);
-      mask = callFunction('or_kleene', [mask, equal]) as ChunkedArray;
-    }
-    return mask.fillNull(false);
-  }
+/// [filter] with fields by name, where a dotted name leads into structs
+/// unless a column has it.
+Expression _namedFields(Expression filter, Schema schema) => filter._mapped(
+  (part) => switch (part) {
+    _FieldExpression(path: [final String name])
+        when name.contains('.') && !schema.names.contains(name) =>
+      _FieldExpression(name.split('.')),
+    _FieldExpression(path: [final int _, ...final rest]) => _FieldExpression([
+      schema.fields[part._resolve(schema).first].name,
+      ...rest,
+    ]),
+    _ => part,
+  },
+);
 
-  return switch (op) {
-    '=' || '==' => callFunction('equal', [column, value]),
-    '!=' => callFunction('not_equal', [column, value]),
-    '<' => callFunction('less', [column, value]),
-    '>' => callFunction('greater', [column, value]),
-    '<=' => callFunction('less_equal', [column, value]),
-    '>=' => callFunction('greater_equal', [column, value]),
-    'in' => membership(),
-    'not in' => callFunction('invert', [membership()]),
-    _ => throw ArgumentError.value(op, 'filters', 'Unknown operator'),
-  };
-}
-
-/// Reads a Parquet file into a table, as `pyarrow.parquet.read_table`.
+/// Reads Parquet data into a table, as `pyarrow.parquet.read_table`.
 ///
-/// [source] is a path, a `File`, or the bytes as a `Uint8List` or [Buffer].
-/// Only the selected columns are read.
+/// [source] is a path, a `File`, the bytes as a `Uint8List` or [Buffer], or a
+/// dataset: a directory, which is read with all files below it, or a list of
+/// paths. Only the selected columns are read.
 ///
 /// [columns] are names, in the order wanted; `'point.x'` takes field `x` of
 /// struct column `point` as a column named `x`. An unknown name raises
@@ -700,66 +702,102 @@ Object _pqCompare(ChunkedArray column, String op, Object? value) {
 /// ```
 ///
 /// The operators are `=`, `==`, `!=`, `<`, `>`, `<=`, `>=`, `in` and
-/// `not in`; filter columns need not be selected. String and binary columns
-/// whose dotted path is in [readDictionary] become dictionary arrays.
-/// Row groups whose statistics prove that no row matches are not read.
-/// [pageChecksumVerification] checks the CRC of pages that have one.
+/// `not in`; filter columns need not be selected. An [Expression] also works.
+/// Files and row groups whose partition values or statistics prove that no
+/// row matches are not read.
+///
+/// String and binary columns of a file whose dotted path is in
+/// [readDictionary] become dictionary arrays, and [pageChecksumVerification]
+/// checks the CRC of a file's pages that have one.
+///
+/// The others are for datasets, as in `dataset`: [schema] to read all files
+/// as, [filesystem], [ignorePrefixes] of names to leave out, and
+/// [partitioning]. The default of the last finds `year=2024` directories and
+/// gives a dictionary column for each.
 Table readTable(
   Object source, {
   Iterable<String>? columns,
-  List<Object?>? filters,
+  Object? filters,
+  Schema? schema,
+  Object? filesystem,
+  Object? partitioning = 'hive',
+  List<String> ignorePrefixes = const ['.', '_'],
   Iterable<String> readDictionary = const [],
   bool pageChecksumVerification = false,
 }) {
+  final filter = filters == null ? null : filtersToExpression(filters);
+  final path = switch (source) {
+    String() => source,
+    FileSystemEntity(:final path) => path,
+    _ => null,
+  };
+  final (system, place) = path == null
+      ? (null, '')
+      : _located(path, filesystem);
+  final isFile = system?.getFileInfo(place).type != FileType.directory;
+  if (schema != null ||
+      !isFile ||
+      source is List<Object?> && source is! Uint8List) {
+    final data = dataset(
+      source is Uint8List || source is Buffer
+          ? throw ArgumentError('A schema needs a path to read')
+          : source,
+      schema: schema,
+      filesystem: filesystem,
+      partitioning: path != null && isFile
+          ? null
+          : partitioning == 'hive'
+          ? HivePartitioning.discover(inferDictionary: true)
+          : partitioning,
+      ignorePrefixes: ignorePrefixes,
+    );
+    return data.toTable(
+      columns: columns,
+      filter: filter == null ? null : _namedFields(filter, data.schema),
+    );
+  }
   final file = ParquetFile(
-    source,
+    system == null || system is LocalFileSystem && !place.startsWith('file:')
+        ? (system == null ? source : place)
+        : system.openInputFile(place),
     readDictionary: readDictionary,
     pageChecksumVerification: pageChecksumVerification,
   );
   try {
-    if (columns == null && filters == null) return file.read();
+    if (columns == null && filter == null) return file.read();
     final outputs = columns == null
         ? null
         : [for (final name in columns) _pqProject(file, name)];
     final nodes = outputs == null
         ? file._schema.nodes
         : file._pruned({for (final (_, leaves, _) in outputs) ...leaves});
-    final conditions = filters == null
-        ? const <List<_PqCondition>>[]
-        : _pqConditions(filters);
-    final inputs = {
-      for (final (name, _, _) in conditions.expand((all) => all))
-        name: _pqProject(file, name),
-    };
+    final all = file.schemaArrow;
+    final where = filter == null ? null : _namedFields(filter, all);
     final filterNodes = file._pruned({
-      for (final (_, leaves, _) in inputs.values) ...leaves,
+      for (final field in where?._fields ?? const <_FieldExpression>[])
+        ..._pqProject(file, field.path.join('.')).$2,
     });
-
-    Object? maskOf(Table table) {
-      Object? join(String function, Iterable<Object?> masks) =>
-          masks.reduce((a, b) => callFunction(function, [a, b]));
-      return join('or_kleene', [
-        for (final all in conditions)
-          join('and_kleene', [
-            for (final (name, op, value) in all)
-              _pqCompare(inputs[name]!.$3(table), op, value),
-          ]),
-      ]);
+    if (where != null) {
+      _evaluateFilter(where, all, [
+        for (final field in all.fields) chunkedArray([], type: field.type),
+      ], 0);
     }
 
     final parts = <Table>[];
     for (var i = 0; i < file.numRowGroups; i++) {
-      Object? mask;
-      if (inputs.isNotEmpty &&
-          conditions.every((all) => _pqSkipGroup(file, i, all))) {
-        continue;
-      }
-      if (inputs.isNotEmpty) {
+      ChunkedArray? mask;
+      if (where != null) {
+        final group = file.metadata.rowGroup(i);
+        final mayMatch = _mayMatch(where, (field) {
+          final type = field._find(all)?.type;
+          return type == null ? null : _parquetKnown(group, field, type);
+        });
+        if (!mayMatch) continue;
         final rows = _pqGuard(
           () => file._tableOf(filterNodes, [file._readGroup(i, filterNodes)]),
         );
-        mask = maskOf(rows);
-        if (rows.filter(mask!).numRows == 0) continue;
+        mask = _evaluateFilter(where, rows.schema, rows.columns, rows.numRows);
+        if (_selectedPositions(_combine(mask)).isEmpty) continue;
       }
       final part = _pqGuard(
         () => file._tableOf(nodes, [file._readGroup(i, nodes)]),
@@ -767,7 +805,7 @@ Table readTable(
       parts.add(mask == null ? part : part.filter(mask));
     }
     final rows = parts.fold(0, (sum, part) => sum + part.numRows);
-    final all = Table._(file._tableOf(nodes, const []).schema, [
+    final found = Table._(file._tableOf(nodes, const []).schema, [
       for (final (i, node) in nodes.indexed)
         ChunkedArray._(
           List.unmodifiable([
@@ -776,17 +814,54 @@ Table readTable(
           node.type,
         ),
     ], rows);
-    if (outputs == null) return all;
+    if (outputs == null) return found;
     return Table._(
       Schema([
         for (final (field, _, _) in outputs) field,
       ], metadata: file._schema.metadata),
-      [for (final (_, _, take) in outputs) take(all)],
+      [for (final (_, _, take) in outputs) take(found)],
       rows,
     );
   } finally {
     file.close();
   }
+}
+
+/// Writes [table] as Parquet files below [rootPath], as
+/// `pyarrow.parquet.write_to_dataset`: a directory such as `year=2024` for
+/// each combination of the columns [partitionCols], and file names of their
+/// own for each call, so that calls add to a dataset. The other options are
+/// those of `writeDataset`.
+void writeToDataset(
+  Table table,
+  Object rootPath, {
+  List<String>? partitionCols,
+  Object? filesystem,
+  Schema? schema,
+  Partitioning? partitioning,
+  String? basenameTemplate,
+  FileWriteOptions? fileOptions,
+  void Function(WrittenFile file)? fileVisitor,
+  String existingDataBehavior = 'overwrite_or_ignore',
+}) {
+  final random = math.Random.secure();
+  writeDataset(
+    table,
+    rootPath,
+    format: fileOptions?.format ?? 'parquet',
+    schema: schema,
+    filesystem: filesystem,
+    partitioning: partitioning ?? partitionCols,
+    partitioningFlavor: partitioning == null && partitionCols != null
+        ? 'hive'
+        : null,
+    basenameTemplate:
+        basenameTemplate ??
+        '${[for (var i = 0; i < 16; i++) random.nextInt(256).toRadixString(16).padLeft(2, '0')].join()}-{i}.parquet',
+    fileOptions: fileOptions,
+    fileVisitor: fileVisitor,
+    existingDataBehavior: existingDataBehavior,
+  );
 }
 
 T _pqOpened<T>(Object source, T Function(ParquetFile file) body) {

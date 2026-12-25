@@ -269,10 +269,10 @@ RecordBatchFileReader openFile(
 /// `ipc.new_stream`.
 ///
 /// Without [sink] the bytes are collected in memory and returned by
-/// [RecordBatchStreamWriter.close]. A [sink] (a path, a [File] or an
-/// [IOSink]) receives each message as it is written, so batches are not
+/// [RecordBatchStreamWriter.close]. A [sink] (a path, a [File] or a
+/// `Sink<List<int>>` such as an `IOSink`) receives each message as it is written, so batches are not
 /// held in memory; a path or [File] is created or truncated and closed by
-/// `close`, an [IOSink] is left open for the caller to close.
+/// `close`, another sink is left open for the caller to close.
 ///
 /// Throws [UnsupportedError] for types without a standard IPC encoding
 /// (binding `int128`/`uint128`, stacked extensions, dictionary of extension

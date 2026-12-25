@@ -10,16 +10,17 @@ pools) and Substrait/Acero and Flight are out of scope.
 
 | PyArrow | dartarrow | State |
 | --- | --- | --- |
-| `pyarrow` core: types, `Field`, `Schema`, `Array`, `Scalar`, `ChunkedArray`, `RecordBatch`, `Table`, `Buffer`, `Codec` | `package:dartarrow/arrow.dart` | Milestone 1: done |
+| `pyarrow` core: types, `Field`, `Schema`, `Array`, `Scalar`, `ChunkedArray`, `RecordBatch`, `Table`, `Buffer`, `Codec` | `package:dartarrow/arrow.dart` | Done |
 | `pyarrow.types` | `package:dartarrow/types.dart` | Done |
 | `pyarrow.ipc` | `package:dartarrow/ipc.dart` | Done, except tensors |
 | `pyarrow.feather` | `package:dartarrow/feather.dart` | Done, except writing V1 |
-| `pyarrow.compute` | `package:dartarrow/compute.dart` | Every function of `list_functions()` except `hash_*`, which `Table.group_by` uses; expressions: milestone 5 |
-| `pyarrow.parquet` | `package:dartarrow/parquet.dart` | Reading and writing files: done, without encryption and content-defined chunking. Directories: milestone 5 |
+| `pyarrow.compute` | `package:dartarrow/compute.dart` | Every function of `list_functions()` except `hash_*`, which `Table.group_by` uses, and expressions, without Substrait |
+| `pyarrow.parquet` | `package:dartarrow/parquet.dart` | Reading and writing files: done, with `write_to_dataset`, without encryption, content-defined chunking and `metadata_collector` |
 | `pyarrow.csv` | `package:dartarrow/csv.dart` | Done |
 | `pyarrow.json` | `package:dartarrow/ndjson.dart` | Done; `json.dart` is this package's own codec |
 | `pyarrow.orc` | `package:dartarrow/orc.dart` | Done |
-| `pyarrow.fs`, `pyarrow.dataset` | — | Milestone 5 |
+| `pyarrow.dataset` | `package:dartarrow/dataset.dart` | Done |
+| `pyarrow.fs` | `package:dartarrow/fs.dart` | Local and sub-directory file systems, and `FileSystem` to extend, as `PyFileSystem` is with a handler; not S3, GCS, Azure and HDFS |
 | C Data Interface import/export (`_import_from_c`, `_export_to_c`) | `package:dartarrow/arrow_c.dart` | Done, without PyCapsules and the device interface |
 
 ## Spelling
@@ -146,15 +147,24 @@ expressed in Dart, dartarrow does something else:
   memory is released after a garbage collection, and not at all if the
   isolate exits first. An unregistered extension type is imported as its
   storage type; field metadata keeps the annotation.
+- **Expressions.** Dart fixes the result of `==` to a `bool`, so comparisons
+  are `equal` and `notEqual`; the other operators are PyArrow's. `field`
+  takes a list for a path into structs. Options are always printed, also
+  those PyArrow leaves out because they were not given.
+- **Datasets.** Files are read one after the other, in order. A row group is
+  skipped if its bounds exclude a value even if it has nulls, which PyArrow 26
+  reads. Partitioning by file name also works with field names only, where
+  PyArrow 26 finds no values. `count_rows` by an expression that is not a
+  condition raises; PyArrow 26 returns a wrong number. An iterable of batches
+  can be written but not opened as a dataset.
 - **Joins.** Rows come in left row order, each with its matches in right row
   order, then unmatched right rows; PyArrow's order is unspecified. Payload
   columns may be of any type, where PyArrow refuses nested ones. There is no
-  `filter_expression` or `use_threads`, and keys are names, not indices.
+  `use_threads`, and keys are names, not indices.
   `joinAsof` checks the order of every row, where PyArrow can miss the last
   one, and a null `by` key matches only null.
 - **Parquet.** Reading is single-threaded and synchronous, from a path or
-  bytes. `readTable` gives one chunk per row group and reads one file, not a
-  directory. `filters` may also name struct fields (`'point.x'`).
+  bytes. `readTable` gives one chunk per row group. `filters` may also name struct fields (`'point.x'`).
   Page indexes and Bloom filters are written but not used for reading. Pages
   end at other rows than in PyArrow's files. Statistics of dictionary columns
   leave out values that only null slots refer to, and an `ARROW:schema` key
@@ -217,7 +227,9 @@ expectations. CI regenerates every fixture and fails on any change.
 | `oracle_tabular.py` | 1,961 | Column editing, concat/unify promote options, `nbytes`, buffers, codecs |
 | `oracle_arrayops.py` | 659 | Array/ChunkedArray selection, sorting, hashing, accessors, `from_arrays` |
 | `oracle_compute.py` | 3,238 values and 15,744 type combinations | Arithmetic, comparisons, logic, aggregates and `group_by`, with the result type of every function for every input type |
-| `oracle_join.py` | 1,033 | Join types over key and payload types, naming, errors and random tables, and as-of joins |
+| `oracle_dataset.py` | 939 | Expressions, partitioning, discovery, scans with filters and selection in every format, partitioned writing |
+| `oracle_fs.py` | 89 | File system operations and their errors |
+| `oracle_join.py` | 1,228 | Join types over key and payload types, naming, errors and random tables, and as-of joins |
 | `oracle_parquet.py` | 830 | Parquet files over types, encodings, compression, page formats, random nesting, selection and filters, and files of other writers from Apache's parquet-testing |
 | `oracle_selection.py` | 147 | Table/RecordBatch `take`, `filter`, `sortBy`, `dropNull` |
 

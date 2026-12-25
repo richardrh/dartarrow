@@ -33,7 +33,18 @@ dart test test/conformance/api_conformance_test.dart
 dart run tool/conformance/arrow_ipc_interop.dart --out build/arrow_ipc_dart
 .venv/bin/python tool/conformance/arrow_ipc_interop.py verify --output build/arrow_ipc_dart
 
-# Per-area oracles (types, semantics, tabular, arrayops, selection):
+# Parquet and ORC files written by Dart, read by PyArrow
+.venv/bin/python tool/conformance/parquet_interop.py prepare build/parquet_interop --random 500
+dart run tool/conformance/parquet_interop.dart build/parquet_interop
+.venv/bin/python tool/conformance/parquet_interop.py verify build/parquet_interop
+.venv/bin/python tool/conformance/orc_interop.py generate --dir build/orc_interop
+dart run tool/conformance/orc_interop.dart build/orc_interop
+.venv/bin/python tool/conformance/orc_interop.py verify --dir build/orc_interop
+
+# C Data Interface, with PyArrow in the same process
+dart run tool/conformance/c_data_interop.dart
+
+# Per-area oracles (types, compute, join, dataset, csv, ...):
 # each writes test/conformance/fixtures/<area>_pyarrow.json, replayed by
 # test/<area>_oracle_test.dart
 for script in tool/conformance/oracle_*.py; do .venv/bin/python "$script"; done

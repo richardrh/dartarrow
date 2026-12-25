@@ -16,6 +16,13 @@
 /// int64 and a `double` a float64, so give a typed `pa.scalar` to keep
 /// narrower columns narrow.
 ///
+/// [field] names a column that is not there yet: element-wise functions of it
+/// give an [Expression], to filter tables and datasets by:
+///
+/// ```dart
+/// table.filter((pc.field('price') > 10) & pc.utf8IsUpper(pc.field('code')));
+/// ```
+///
 /// Element-wise functions return `dynamic` because the result follows the
 /// arguments, as in PyArrow: a `Scalar` for scalars only, a `ChunkedArray` if
 /// any argument is chunked, and an `Array` otherwise. A null argument gives a
@@ -26,6 +33,7 @@
 library dartarrow_compute;
 
 import 'src/core.dart';
+import 'src/core.dart' as core show scalar;
 
 export 'src/core.dart'
     show
@@ -38,6 +46,7 @@ export 'src/core.dart'
         DayOfWeekOptions,
         DictionaryEncodeOptions,
         ElementWiseAggregateOptions,
+        Expression,
         ExtractRegexOptions,
         ExtractRegexSpanOptions,
         FilterOptions,
@@ -89,6 +98,13 @@ export 'src/core.dart'
         WeekOptions,
         WinsorizeOptions,
         ZeroFillOptions;
+
+/// The column [ref] in an [Expression]: a name, an index, or a list of them
+/// that leads into struct columns.
+Expression field(Object ref) => Expression.field(ref);
+
+/// The same [value] in every row of an [Expression].
+Expression scalar(Object? value) => Expression.scalar(value);
 
 /// [left] + [right]; integers wrap on overflow.
 dynamic add(Object? left, Object? right) => callFunction('add', [left, right]);
@@ -1310,6 +1326,9 @@ dynamic fillNullBackward(Object? values) =>
 /// [values] with nulls replaced by [fillValue] (a value, Scalar or Array),
 /// as PyArrow's `pc.fill_null`.
 dynamic fillNull(Object? values, Object? fillValue) {
+  if (values is Expression) {
+    return callFunction('coalesce', [values, fillValue]);
+  }
   final type = switch (values) {
     Array(:final type) ||
     ChunkedArray(:final type) ||
@@ -1321,8 +1340,8 @@ dynamic fillNull(Object? values, Object? fillValue) {
   final fill = switch (fillValue) {
     Array() || ChunkedArray() => fillValue,
     final Scalar s when s.type == type => s,
-    final Scalar s => scalar(s.asDart(), type: type),
-    _ => scalar(fillValue, type: type),
+    final Scalar s => core.scalar(s.asDart(), type: type),
+    _ => core.scalar(fillValue, type: type),
   };
   return callFunction('coalesce', [values, fill]);
 }
@@ -1789,14 +1808,14 @@ Scalar index(Object? data, Object? value, {int? start, int? end}) {
       : values;
   final target = switch (value) {
     final Scalar s when s.type == sliced.type => s,
-    final Scalar s => scalar(s.asDart(), type: sliced.type),
-    _ => scalar(value, type: sliced.type),
+    final Scalar s => core.scalar(s.asDart(), type: sliced.type),
+    _ => core.scalar(value, type: sliced.type),
   };
   final result =
       callFunction('index', [sliced], IndexOptions(target)) as Scalar;
   final found = result.asDart() as int;
   return start != null && found >= 0
-      ? scalar(found + start, type: int64())
+      ? core.scalar(found + start, type: int64())
       : result;
 }
 

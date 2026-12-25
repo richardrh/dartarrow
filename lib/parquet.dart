@@ -40,8 +40,10 @@ export 'src/core.dart'
         RowGroupMetaData,
         SortingColumn,
         Statistics,
+        filtersToExpression,
         readMetadata,
         readSchema,
         readTable,
         writeMetadata,
-        writeTable;
+        writeTable,
+        writeToDataset;

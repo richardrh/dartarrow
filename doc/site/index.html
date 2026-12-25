@@ -73,7 +73,7 @@ table.column('value').numChunks; // 2</code></pre>
 <tr><td>Encoded</td><td>dictionary (including nested), run-end encoded, sparse and dense union, extension</td></tr>
 </tbody>
 </table>
-<p class="note">Not included yet: joins, expressions and the string, temporal and math functions of <code>pyarrow.compute</code>, writing Parquet, CSV, JSON, filesystems and datasets. Array and table methods such as <code>take</code>, <code>filter</code>, <code>sortBy</code> and <code>unique</code> are available. <code>bindingInt128()</code> and <code>bindingUint128()</code> are binding extensions, not Arrow types, and have no IPC encoding.</p>
+<p class="note">Also included: every function of <code>pyarrow.compute</code>, joins and <code>groupBy</code>, Parquet, ORC, Feather, CSV and JSON files, datasets over many files, and the C Data Interface. See the <a href="https://github.com/richardrh/dartarrow">README</a> for examples. <code>bindingInt128()</code> and <code>bindingUint128()</code> are binding extensions, not Arrow types, and have no IPC encoding.</p>
 </section>
 <section id="memory">
 <h2>Memory</h2>

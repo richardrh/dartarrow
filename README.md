@@ -8,8 +8,8 @@ behaviour is checked against PyArrow 26 itself. No native library; the only
 runtime dependencies are pure Dart compression and time zone packages.
 
 It covers PyArrow's core module, `pyarrow.types`, Arrow IPC, Feather,
-Parquet, ORC, CSV and JSON files, joins, `group_by` and every function of `pyarrow.compute`.
-Datasets are on the way: see [Scope](#scope).
+Parquet, ORC, CSV and JSON files, joins, `group_by`,
+every function of `pyarrow.compute`, and datasets over many files.
 
 [Guide](https://richardrh.github.io/dartarrow/) ·
 [API reference](https://richardrh.github.io/dartarrow/api/) ·
@@ -77,6 +77,22 @@ big.close();
 pq.writeTable(sales, 'copy.parquet', compression: 'zstd');
 ```
 
+Many files as one table, where only the files, row groups and columns that
+matter are read:
+
+```dart
+import 'package:dartarrow/dataset.dart' as ds;
+
+ds.writeDataset(sales, 'sales', format: 'parquet',
+    partitioning: ['year'], partitioningFlavor: 'hive');   // sales/year=2024/...
+
+final data = ds.dataset('sales', partitioning: 'hive');
+data.toTable(
+  columns: ['city', 'price'],
+  filter: (pc.field('year') >= 2024) & pc.field('city').isin(['Oslo', 'Rome']),
+);
+```
+
 CSV and line-delimited JSON, with PyArrow's options:
 
 ```dart
@@ -118,27 +134,24 @@ More in [`example/`](example/).
 | Feather | Reads V1 and V2, writes V2 |
 | C Data Interface | `package:dartarrow/arrow_c.dart`: import without copying and export of types, arrays, batches and streams, to exchange data with DuckDB, Polars or PyArrow in the same process |
 | Parquet | Reading and writing every type, nesting and encoding PyArrow supports, with Snappy, GZIP, ZSTD and LZ4; column selection, row filters that skip row groups by their statistics, page indexes, checksums, Bloom filters, metadata |
+| Datasets | `package:dartarrow/dataset.dart`: directories of Parquet, IPC, Feather, CSV, JSON or ORC files with directory, Hive or file name partitioning; filters as expressions; partitioned writing. `package:dartarrow/fs.dart`: local files, sub-directories, and any storage by extending `FileSystem` |
 | ORC | `package:dartarrow/orc.dart`: reading and writing every type, with ZLIB, Snappy, LZ4 and ZSTD, statistics and Bloom filters |
 | CSV, JSON | Reading with type inference, whole or in batches, and writing CSV; every option of `pyarrow.csv` and `pyarrow.json` |
 | Compression | `compress`/`decompress` with lz4, lz4_raw, zstd, snappy and gzip |
 | Platforms | Dart VM and native (AOT) on Linux, macOS, Windows, Android and iOS; the web is not supported |
 
-Verified against PyArrow 26.0.0 fixtures (about 16,000 cases), including
+Verified against PyArrow 26.0.0 fixtures (about 30,000 cases), including
 IPC interop in both directions, and Parquet files from Apache's
 [parquet-testing](https://github.com/apache/parquet-testing) collection.
 
 ## Scope
 
-Not here yet, in planned order:
+[PyArrow parity](doc/pyarrow-api-parity.md) lists what is missing in the modules
+above, the error mapping and every deliberate difference.
 
-1. Expressions.
-2. Filesystems and datasets.
-
-Out of scope: numpy, pandas, Tensor/SparseTensor, CUDA, Gandiva, HDFS,
-memory pools, Substrait/Acero and Flight.
-
-[PyArrow parity](doc/pyarrow-api-parity.md) lists the status per PyArrow
-module, the error mapping and every deliberate difference.
+Out of scope: numpy, pandas, Tensor/SparseTensor, CUDA, Gandiva,
+memory pools, Substrait/Acero, Flight, encrypted Parquet, and S3, GCS, Azure
+and HDFS file systems.
 
 ## Dart-specific behaviour
 

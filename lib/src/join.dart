@@ -51,6 +51,7 @@ Table _hashJoin(
   String? leftSuffix,
   String? rightSuffix,
   bool coalesce,
+  Expression? filter,
 ) {
   if (!_joinTypes.contains(joinType)) {
     throw ArgumentError('Unsupported join type');
@@ -129,7 +130,16 @@ Table _hashJoin(
 
   final lk = [for (final i in leftKeyAt) _combine(left.columns[i])];
   final rk = [for (final i in rightKeyAt) _combine(right.columns[i])];
-  final (pairLeft, pairRight) = _joinPairs(lk, rk, left.numRows);
+  var (pairLeft, pairRight) = _joinPairs(lk, rk, left.numRows);
+  if (filter != null) {
+    (pairLeft, pairRight) = _filterPairs(
+      filter,
+      left,
+      right,
+      pairLeft,
+      pairRight,
+    );
+  }
   final (rowsLeft, rowsRight, leftPart) = _joinRows(
     joinType,
     pairLeft,
@@ -175,6 +185,46 @@ Table _hashJoin(
   }
   final rows = (rowsLeft ?? rowsRight)!.length;
   return Table._(Schema(fields), columns, rows);
+}
+
+/// The pairs of matching rows for which [filter] over the columns of both
+/// sides holds.
+(Int32List, Int32List) _filterPairs(
+  Expression filter,
+  Table left,
+  Table right,
+  Int32List pairLeft,
+  Int32List pairRight,
+) {
+  final fields = <Field>[];
+  final columns = <ChunkedArray>[];
+  for (final name in {for (final field in filter._fields) field.path.first}) {
+    final inLeft = left.schema.names.contains(name);
+    final inRight = right.schema.names.contains(name);
+    if (inLeft == inRight) {
+      throw ArrowInvalid(
+        'FieldRef.${_FieldExpression._part(name)} was '
+        '${inLeft ? 'found in both left and right schemas' : 'not found in either left or right schema'}',
+      );
+    }
+    final side = inLeft ? left : right;
+    fields.add(side.schema.field(name));
+    columns.add(
+      _oneChunk(
+        _takeArray(_combine(side.column(name)), inLeft ? pairLeft : pairRight),
+      ),
+    );
+  }
+  final mask = _evaluateFilter(
+    filter,
+    Schema(fields),
+    columns,
+    pairLeft.length,
+  );
+  final kept = _selectedPositions(_combine(mask));
+  Int32List pick(Int32List rows) =>
+      Int32List.fromList([for (final i in kept) rows[i]]);
+  return (pick(pairLeft), pick(pairRight));
 }
 
 /// PyArrow's `coalesce` of the left and right key: dictionaries of one type

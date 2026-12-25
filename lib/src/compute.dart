@@ -101,6 +101,7 @@ final Map<String, _ComputeFunction> _functions = {
 /// Calls the compute function [name] (PyArrow's registry name, such as
 /// `'and_kleene'`) with array, scalar or host arguments, as
 /// `pyarrow.compute.call_function`. An unknown name is an [ArgumentError].
+/// With an [Expression] among [args] the result is an expression.
 Object callFunction(
   String name,
   List<Object?> args, [
@@ -109,6 +110,9 @@ Object callFunction(
   final function = _functions[name];
   if (function == null) {
     throw ArgumentError('No function registered with name: $name');
+  }
+  if (args.any((arg) => arg is Expression)) {
+    return Expression._call(name, args, options);
   }
   return function(args, options);
 }

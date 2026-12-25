@@ -4,7 +4,9 @@ dartdoc:
     - dartarrow_c
     - dartarrow_csv
     - dartarrow_compute
+    - dartarrow_dataset
     - dartarrow_feather
+    - dartarrow_fs
     - dartarrow_ipc
     - dartarrow_json
     - dartarrow_ndjson
