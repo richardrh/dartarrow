@@ -53,6 +53,8 @@ final orders = pa.table({'city': ['Oslo', 'Rome', 'Oslo'], 'price': [10, 4, 7]})
 pc.sum(orders.column('price')).asDart();                       // 21
 orders.filter(pc.greater(orders.column('price'), 5));          // 2 rows
 orders.groupBy('city').aggregate([('price', 'sum')]);          // Oslo 17, Rome 4
+final cities = pa.table({'city': ['Oslo'], 'country': ['Norway']});
+orders.join(cities, 'city', joinType: 'inner');                // the 2 Oslo rows
 ```
 
 Reading Parquet files, from a path or bytes:
@@ -98,6 +100,7 @@ More in [`example/`](example/).
 | Host data | `toTypedList` views as `Int64List`, `Float64List`, ...; `ArrayBuilder` and `RecordBatchBuilder` |
 | Operations | `cast` (PyArrow's full cast table, IANA time zones), `take`, `filter`, `sort`/`sortBy`, `unique`, `valueCounts`, `dictionaryEncode`, `fillNull`, `dropNull`, `index`, column editing, `concatTables`, `unifySchemas`, `flatten` |
 | Compute | Arithmetic (wrapping and checked), comparisons, boolean and Kleene logic, null tests, 14 aggregates, and `Table.groupBy(...).aggregate(...)` with 18 functions, with Arrow's type promotion |
+| Joins | `Table.join` with all eight join types over one or more keys, and `Table.joinAsof` for the nearest key |
 | IPC | Arrow IPC V5 streams and files over in-memory bytes, zero-copy reads, LZ4_FRAME and ZSTD decompression; writes are uncompressed |
 | Parquet | Reading every type, nesting and encoding PyArrow reads, with Snappy, GZIP, ZSTD and LZ4; column selection, row filters, row groups, batches, metadata |
 | Compression | `compress`/`decompress` with lz4, lz4_raw, zstd, snappy and gzip |
@@ -116,7 +119,7 @@ Not here yet, in planned order:
    metadata, `read_schema`/`serialize`, message readers, streaming from files
    and sockets, Feather.
 2. The rest of `pyarrow.compute`: string, temporal, rounding, math, set
-   membership and conditional functions, expressions and joins.
+   membership and conditional functions, and expressions.
 3. Writing Parquet, and CSV and line-delimited JSON.
 4. Filesystems, datasets and ORC.
 5. C Data Interface import/export (`arrow_c.dart` only declares the structs).

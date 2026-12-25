@@ -13,7 +13,7 @@ pools) and Substrait/Acero and Flight are out of scope.
 | `pyarrow` core: types, `Field`, `Schema`, `Array`, `Scalar`, `ChunkedArray`, `RecordBatch`, `Table`, `Buffer`, `Codec` | `package:dartarrow/arrow.dart` | Milestone 1: done |
 | `pyarrow.types` | `package:dartarrow/types.dart` | Done |
 | `pyarrow.ipc` | `package:dartarrow/ipc.dart` | Streams and files over bytes; write compression, options, footer metadata, `read_schema`/`serialize`, message readers, Feather: milestone 2 |
-| `pyarrow.compute` | `package:dartarrow/compute.dart` | Arithmetic, comparisons, boolean logic, null tests, aggregates, `call_function` and `Table.group_by`: done. String, temporal, rounding, math, set membership and conditional functions, expressions and joins: milestone 3. The array/table methods backed by compute (`take`, `filter`, `sort`, `sort_by`, `unique`, `value_counts`, `dictionary_encode`, `fill_null`, `drop_null`, `index`) already exist |
+| `pyarrow.compute` | `package:dartarrow/compute.dart` | Arithmetic, comparisons, boolean logic, null tests, aggregates, `call_function`, `Table.group_by`, `Table.join` and `Table.join_asof`: done. String, temporal, rounding, math, set membership and conditional functions, and expressions: milestone 3. The array/table methods backed by compute (`take`, `filter`, `sort`, `sort_by`, `unique`, `value_counts`, `dictionary_encode`, `fill_null`, `drop_null`, `index`) already exist |
 | `pyarrow.parquet` | `package:dartarrow/parquet.dart` | `read_table`, `ParquetFile`, `read_schema`, `read_metadata`: done. Writing: milestone 4 |
 | `pyarrow.csv`, `pyarrow.json` | — | Milestone 4 |
 | `pyarrow.fs`, `pyarrow.dataset`, `pyarrow.orc` | — | Milestone 5 |
@@ -106,6 +106,12 @@ expressed in Dart, dartarrow does something else:
   strings, decimals and nested types raise `ArrowTypeError`. `ArrayBuilder`
   and `RecordBatchBuilder` have no PyArrow counterpart beyond
   `StringBuilder`.
+- **Joins.** Rows come in left row order, each with its matches in right row
+  order, then unmatched right rows; PyArrow's order is unspecified. Payload
+  columns may be of any type, where PyArrow refuses nested ones. There is no
+  `filter_expression` or `use_threads`, and keys are names, not indices.
+  `joinAsof` checks the order of every row, where PyArrow can miss the last
+  one, and a null `by` key matches only null.
 - **Parquet.** Reading is single-threaded and synchronous, from a path or
   bytes. `readTable` gives one chunk per row group and reads one file, not a
   directory. `filters` do not use statistics to skip row groups, and may also
@@ -154,6 +160,7 @@ expectations. CI regenerates every fixture and fails on any change.
 | `oracle_tabular.py` | 1,961 | Column editing, concat/unify promote options, `nbytes`, buffers, codecs |
 | `oracle_arrayops.py` | 659 | Array/ChunkedArray selection, sorting, hashing, accessors, `from_arrays` |
 | `oracle_compute.py` | 3,238 values and 15,744 type combinations | Arithmetic, comparisons, logic, aggregates and `group_by`, with the result type of every function for every input type |
+| `oracle_join.py` | 1,033 | Join types over key and payload types, naming, errors and random tables, and as-of joins |
 | `oracle_parquet.py` | 830 | Parquet files over types, encodings, compression, page formats, random nesting, selection and filters, and files of other writers from Apache's parquet-testing |
 | `oracle_selection.py` | 147 | Table/RecordBatch `take`, `filter`, `sortBy`, `dropNull` |
 
