@@ -17,6 +17,7 @@ part 'batch.dart';
 part 'buffer.dart';
 part 'byte_size.dart';
 part 'cast_fast.dart';
+part 'c_bridge.dart';
 part 'chunked_array.dart';
 part 'diff.dart';
 part 'codec.dart';
