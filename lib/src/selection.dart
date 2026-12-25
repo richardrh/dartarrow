@@ -170,11 +170,16 @@ List<int?> _indexList(Object indices, DataType valuesType) {
       final data = indices._data;
       final width = type.bitWidth ~/ 8;
       final end = indices.offset + indices.length;
+      if (bits == null) {
+        final out = Int64List(indices.length);
+        for (var i = indices.offset; i < end; i++) {
+          out[i - indices.offset] = _intAt(data, i, width, type.signed);
+        }
+        return out;
+      }
       return [
         for (var i = indices.offset; i < end; i++)
-          bits == null || _bitAt(bits, i)
-              ? _intAt(data, i, width, type.signed)
-              : null,
+          _bitAt(bits, i) ? _intAt(data, i, width, type.signed) : null,
       ];
     }
     return [
@@ -186,6 +191,7 @@ List<int?> _indexList(Object indices, DataType valuesType) {
         },
     ];
   }
+  if (indices is List<int>) return indices;
   if (indices is Iterable) {
     return [
       for (final v in indices)
@@ -265,9 +271,48 @@ Array _filterArray(Array array, Object mask, String nullSelectionBehavior) {
       'PyArrow; wrap the array with chunkedArray([array]) instead',
     );
   }
+  if (mask is Array && mask._storage is BooleanType) {
+    if (mask.length != array.length) _lengthMismatch();
+    final valid = mask._physicalBuffers[0];
+    if (!emit || valid == null) {
+      return _takeArray(array, _selectedPositions(mask));
+    }
+  }
   final bits = _maskList(mask, array.type);
   if (bits.length != array.length) _lengthMismatch();
   return _takeArray(array, _filterPositions(bits, 0, array.length, emit));
+}
+
+/// Positions where boolean [mask] is valid and true.
+Int32List _selectedPositions(Array mask) {
+  final valid = mask._physicalBuffers[0];
+  final values = mask._physicalBuffers[1]!;
+  final n = mask.length;
+  final offset = mask.offset;
+  final out = Int32List(n);
+  var count = 0;
+  var i = 0;
+  // Bit by bit up to a byte boundary, then a byte at a time.
+  for (; i < n && (offset + i) & 7 != 0; i++) {
+    final s = offset + i;
+    if (_bitAt(values, s) && (valid == null || _bitAt(valid, s))) {
+      out[count++] = i;
+    }
+  }
+  for (; i + 8 <= n; i += 8) {
+    final j = (offset + i) >> 3;
+    var b = valid == null ? values[j] : values[j] & valid[j];
+    for (var k = i; b != 0; k++, b >>= 1) {
+      if (b & 1 != 0) out[count++] = k;
+    }
+  }
+  for (; i < n; i++) {
+    final s = offset + i;
+    if (_bitAt(values, s) && (valid == null || _bitAt(valid, s))) {
+      out[count++] = i;
+    }
+  }
+  return Int32List.sublistView(out, 0, count);
 }
 
 ChunkedArray _filterChunked(
@@ -396,6 +441,15 @@ List<int> _sortArrayOrder(
 
 /// First-occurrence positions and occurrence counts of distinct values.
 (List<int>, List<int>) _distinct(Array array) {
+  if (_byteValueIds(array) case (final ids, final count)?) {
+    final positions = Int64List(count);
+    final counts = Int64List(count);
+    for (var i = ids.length - 1; i >= 0; i--) {
+      positions[ids[i]] = i;
+      counts[ids[i]]++;
+    }
+    return (positions, counts);
+  }
   final keyAt = _hashKeys(array);
   final seen = <Object, int>{};
   final positions = <int>[];
