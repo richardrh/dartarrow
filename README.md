@@ -7,7 +7,7 @@ If you know `pyarrow`, the core will feel familiar: `pa.array`, `pa.schema`,
 behaviour is checked against PyArrow 26 itself. No native library; the only
 runtime dependencies are pure Dart compression and time zone packages.
 
-It covers PyArrow's core module, `pyarrow.types`, Arrow IPC, reading Parquet
+It covers PyArrow's core module, `pyarrow.types`, Arrow IPC and Feather, reading Parquet
 and the most used part of `pyarrow.compute`, including `group_by`. The rest of
 compute, other file formats and datasets are on the way: see [Scope](#scope).
 
@@ -101,11 +101,11 @@ More in [`example/`](example/).
 | Operations | `cast` (PyArrow's full cast table, IANA time zones), `take`, `filter`, `sort`/`sortBy`, `unique`, `valueCounts`, `dictionaryEncode`, `fillNull`, `dropNull`, `index`, column editing, `concatTables`, `unifySchemas`, `flatten` |
 | Compute | Arithmetic (wrapping and checked), comparisons, boolean and Kleene logic, null tests, 14 aggregates, and `Table.groupBy(...).aggregate(...)` with 18 functions, with Arrow's type promotion |
 | Joins | `Table.join` with all eight join types over one or more keys, and `Table.joinAsof` for the nearest key |
-| IPC | Arrow IPC V5 streams and files over in-memory bytes, zero-copy reads, LZ4_FRAME and ZSTD decompression; writes are uncompressed |
+| IPC | Arrow IPC streams and files over bytes, paths, sinks and sockets, one batch in memory at a time; LZ4 and ZSTD compression, delta dictionaries, custom metadata, messages; reads V4, V5 and big-endian data |
+| Feather | Reads V1 and V2, writes V2 |
 | C Data Interface | `package:dartarrow/arrow_c.dart`: import without copying and export of types, arrays, batches and streams, to exchange data with DuckDB, Polars or PyArrow in the same process |
 | Parquet | Reading every type, nesting and encoding PyArrow reads, with Snappy, GZIP, ZSTD and LZ4; column selection, row filters, row groups, batches, metadata |
 | Compression | `compress`/`decompress` with lz4, lz4_raw, zstd, snappy and gzip |
-| C ABI | `CArrowSchema`, `CArrowArray`, `CArrowArrayStream` struct layouts via `dart:ffi` (`arrow_c.dart`) |
 | Platforms | Dart VM and native (AOT) on Linux, macOS, Windows, Android and iOS; the web is not supported |
 
 Verified against PyArrow 26.0.0 fixtures (about 16,000 cases), including
@@ -116,13 +116,10 @@ IPC interop in both directions, and Parquet files from Apache's
 
 Not here yet, in planned order:
 
-1. IPC completeness: write compression and options, footer and message
-   metadata, `read_schema`/`serialize`, message readers, streaming from files
-   and sockets, Feather.
-2. The rest of `pyarrow.compute`: string, temporal, rounding, math, set
+1. The rest of `pyarrow.compute`: string, temporal, rounding, math, set
    membership and conditional functions, and expressions.
-3. Writing Parquet, and CSV and line-delimited JSON.
-4. Filesystems, datasets and ORC.
+2. Writing Parquet, and CSV and line-delimited JSON.
+3. Filesystems, datasets and ORC.
 
 Out of scope: numpy, pandas, Tensor/SparseTensor, CUDA, Gandiva, HDFS,
 memory pools, Substrait/Acero and Flight.

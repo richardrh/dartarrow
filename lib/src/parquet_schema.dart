@@ -167,7 +167,12 @@ final class _PqSchema {
     if (encoded == null) return null;
     final bytes = base64Decode(ascii.decode(encoded));
     const limits = IpcLimits();
-    final message = _IpcMessageCursor(bytes, 0, limits).next(anyVersion: true);
+    final message = _IpcMessageCursor(
+      _IpcBytes(bytes),
+      0,
+      limits,
+      anyVersion: true,
+    ).next();
     if (message?.headerType != _ipcHeaderSchema) {
       throw const FormatException('Invalid Arrow schema in Parquet metadata');
     }
