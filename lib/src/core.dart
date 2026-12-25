@@ -33,6 +33,7 @@ part 'ipc_compression.dart';
 part 'ipc_flatbuffers.dart';
 part 'ipc_message.dart';
 part 'ipc_schema.dart';
+part 'join.dart';
 part 'kernels.dart';
 part 'error.dart';
 part 'metadata.dart';
