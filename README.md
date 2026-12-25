@@ -75,6 +75,17 @@ for (final batch in big.iterBatches(batchSize: 10000)) {
 big.close();
 ```
 
+CSV and line-delimited JSON, with PyArrow's options:
+
+```dart
+import 'package:dartarrow/csv.dart' as csv;
+import 'package:dartarrow/ndjson.dart' as json;
+
+final people = csv.readCsv('people.csv.gz');
+csv.writeCsv(people, 'out.csv');
+final events = json.readJson('events.jsonl');
+```
+
 Fast access to the numbers in a column, and building columns row by row:
 
 ```dart
@@ -105,6 +116,7 @@ More in [`example/`](example/).
 | Feather | Reads V1 and V2, writes V2 |
 | C Data Interface | `package:dartarrow/arrow_c.dart`: import without copying and export of types, arrays, batches and streams, to exchange data with DuckDB, Polars or PyArrow in the same process |
 | Parquet | Reading every type, nesting and encoding PyArrow reads, with Snappy, GZIP, ZSTD and LZ4; column selection, row filters, row groups, batches, metadata |
+| CSV, JSON | Reading with type inference, whole or in batches, and writing CSV; every option of `pyarrow.csv` and `pyarrow.json` |
 | Compression | `compress`/`decompress` with lz4, lz4_raw, zstd, snappy and gzip |
 | Platforms | Dart VM and native (AOT) on Linux, macOS, Windows, Android and iOS; the web is not supported |
 
@@ -118,7 +130,7 @@ Not here yet, in planned order:
 
 1. The rest of `pyarrow.compute`: rounding, math, set
    membership and conditional functions, and expressions.
-2. Writing Parquet, and CSV and line-delimited JSON.
+2. Writing Parquet.
 3. Filesystems, datasets and ORC.
 
 Out of scope: numpy, pandas, Tensor/SparseTensor, CUDA, Gandiva, HDFS,
