@@ -17,7 +17,7 @@ pools) and Substrait/Acero and Flight are out of scope.
 | `pyarrow.parquet` | `package:dartarrow/parquet.dart` | `read_table`, `ParquetFile`, `read_schema`, `read_metadata`: done. Writing: milestone 4 |
 | `pyarrow.csv`, `pyarrow.json` | — | Milestone 4 |
 | `pyarrow.fs`, `pyarrow.dataset`, `pyarrow.orc` | — | Milestone 5 |
-| C Data Interface import/export | `arrow_c.dart` declares the structs only | Milestone 6 |
+| C Data Interface import/export (`_import_from_c`, `_export_to_c`) | `package:dartarrow/arrow_c.dart` | Done, without PyCapsules and the device interface |
 
 ## Spelling
 
@@ -106,6 +106,11 @@ expressed in Dart, dartarrow does something else:
   strings, decimals and nested types raise `ArrowTypeError`. `ArrayBuilder`
   and `RecordBatchBuilder` have no PyArrow counterpart beyond
   `StringBuilder`.
+- **C Data Interface.** Export copies buffers into native memory, since Dart
+  cannot pin its heap, and copies every batch of a stream at once. Imported
+  memory is released after a garbage collection, and not at all if the
+  isolate exits first. An unregistered extension type is imported as its
+  storage type; field metadata keeps the annotation.
 - **Joins.** Rows come in left row order, each with its matches in right row
   order, then unmatched right rows; PyArrow's order is unspecified. Payload
   columns may be of any type, where PyArrow refuses nested ones. There is no
