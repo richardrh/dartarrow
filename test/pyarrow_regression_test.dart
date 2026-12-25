@@ -482,4 +482,16 @@ void main() {
       expect(codec.fromJson(codec.toJson(dense)).equals(dense), isTrue);
     });
   });
+
+  test('a leading U+FEFF is a character of the string', () {
+    const values = ['\uFEFFa', '\uFEFF\uFEFF', 'a\uFEFF', '\uFEFF', ''];
+    for (final type in [pa.string(), pa.largeString(), pa.stringView()]) {
+      final array = pa.array(values, type: type);
+      expect(array.toDartList(), values);
+      expect([for (final v in array.scalars) v.asDart()], values);
+    }
+    final listed = pa.array([values]);
+    expect(listed.toDartList(), [values]);
+    expect(() => pa.array(['\uFEFF5']).cast(pa.int64()), throwsArgumentError);
+  });
 }

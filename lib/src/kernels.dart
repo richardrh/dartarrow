@@ -828,10 +828,24 @@ Object Function(int) _hashKeys(Array array) {
 
 // ---------------------------------------------------- host conversion
 
+/// The text of UTF-8 [bytes] from [start] to [end]. Unlike [utf8], it keeps a
+/// leading U+FEFF, which is a character of the value and no byte order mark.
+String _utf8Text(Uint8List bytes, [int start = 0, int? end]) {
+  end ??= bytes.length;
+  final marked =
+      end - start >= 3 &&
+      bytes[start] == 0xEF &&
+      bytes[start + 1] == 0xBB &&
+      bytes[start + 2] == 0xBF;
+  return marked
+      ? '\uFEFF${_utf8Text(bytes, start + 3, end)}'
+      : const Utf8Decoder().convert(bytes, start, end);
+}
+
 /// Physical slot [i] of a UTF-8 array of any layout.
 String _stringAt(Array array, int i) => _isView(array._storage)
-    ? utf8.decode(_viewBytes(array, i))
-    : const Utf8Decoder().convert(
+    ? _utf8Text(_viewBytes(array, i))
+    : _utf8Text(
         array._physicalBuffers[2]!,
         array._offsetAt(i),
         array._offsetAt(i + 1),

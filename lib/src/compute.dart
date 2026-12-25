@@ -90,6 +90,7 @@ final Map<String, _ComputeFunction> _functions = {
       _checkArity(name, args, 1);
       return _aggregateColumn(name, _datum(args[0]), options)[0];
     },
+  ..._stringFunctions,
 };
 
 /// Calls the compute function [name] (PyArrow's registry name, such as
