@@ -23,6 +23,8 @@ part 'chunked_array.dart';
 part 'diff.dart';
 part 'codec.dart';
 part 'compute.dart';
+part 'compute_temporal.dart';
+part 'compute_temporal_format.dart';
 part 'compression_codec.dart';
 part 'conversion.dart';
 part 'extension.dart';

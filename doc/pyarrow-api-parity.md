@@ -14,7 +14,7 @@ pools) and Substrait/Acero and Flight are out of scope.
 | `pyarrow.types` | `package:dartarrow/types.dart` | Done |
 | `pyarrow.ipc` | `package:dartarrow/ipc.dart` | Done, except tensors |
 | `pyarrow.feather` | `package:dartarrow/feather.dart` | Done, except writing V1 |
-| `pyarrow.compute` | `package:dartarrow/compute.dart` | Arithmetic, comparisons, boolean logic, null tests, aggregates, `call_function`, `Table.group_by`, `Table.join` and `Table.join_asof`: done. String, temporal, rounding, math, set membership and conditional functions, and expressions: milestone 3. The array/table methods backed by compute (`take`, `filter`, `sort`, `sort_by`, `unique`, `value_counts`, `dictionary_encode`, `fill_null`, `drop_null`, `index`) already exist |
+| `pyarrow.compute` | `package:dartarrow/compute.dart` | Arithmetic, comparisons, boolean logic, null tests, aggregates, `call_function`, `Table.group_by`, `Table.join`, `Table.join_asof` and temporal functions: done. String, rounding, math, set membership and conditional functions, and expressions: milestone 3. The array/table methods backed by compute (`take`, `filter`, `sort`, `sort_by`, `unique`, `value_counts`, `dictionary_encode`, `fill_null`, `drop_null`, `index`) already exist |
 | `pyarrow.parquet` | `package:dartarrow/parquet.dart` | `read_table`, `ParquetFile`, `read_schema`, `read_metadata`: done. Writing: milestone 4 |
 | `pyarrow.csv`, `pyarrow.json` | — | Milestone 4 |
 | `pyarrow.fs`, `pyarrow.dataset`, `pyarrow.orc` | — | Milestone 5 |
@@ -107,6 +107,12 @@ expressed in Dart, dartarrow does something else:
   strings, decimals and nested types raise `ArrowTypeError`. `ArrayBuilder`
   and `RecordBatchBuilder` have no PyArrow counterpart beyond
   `StringBuilder`.
+- **Temporal functions.** `monthIntervalBetween` and
+  `dayTimeIntervalBetween` give results that Python cannot hold and PyArrow
+  raises `KeyError` for. Rounding to a multiple of 0 raises `ArrowInvalid`;
+  PyArrow 26 crashes. Only the `C` locale exists. Before a zone's first
+  transition (New York before 1883) offsets may differ, because the time zone
+  data does.
 - **C Data Interface.** Export copies buffers into native memory, since Dart
   cannot pin its heap, and copies every batch of a stream at once. Imported
   memory is released after a garbage collection, and not at all if the
@@ -164,6 +170,7 @@ expectations. CI regenerates every fixture and fails on any change.
 | --- | --- | --- |
 | `generate_fixtures.py` → `dart_probe.dart --require-full` | 300 | Physical layouts of every type family, slices, foreign buffers |
 | `generate_api_fixtures.py` → `api_probe.dart` | 219 | Construction, inference, scalars, schemas, tables, metadata |
+| `oracle_compute_temporal.py` | 2,169 | Temporal functions over types, units, zones, options, nulls and errors |
 | `oracle_ipcfull.py` | 141 | IPC options, versions, dictionaries, metadata, messages, big-endian files, Feather and argument errors |
 | `arrow_ipc_interop.py` | 90 + 544 | Dart reads every PyArrow IPC file; PyArrow reads every Dart-written file, in each compression, version and framing |
 | `c_data_interop.py` | 65 (live) | PyArrow in the same process exchanges structs both ways |
