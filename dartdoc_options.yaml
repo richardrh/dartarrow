@@ -8,5 +8,6 @@ dartdoc:
     - dartarrow_ipc
     - dartarrow_json
     - dartarrow_ndjson
+    - dartarrow_orc
     - dartarrow_parquet
     - dartarrow_types
