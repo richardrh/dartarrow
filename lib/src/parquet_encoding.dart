@@ -442,6 +442,7 @@ _PqColumn _pqReadColumn(
   ColumnChunkMetaData chunk,
   Uint8List bytes, {
   required bool keepIndices,
+  bool verifyChecksums = false,
 }) {
   final physical = leaf.physical!;
   if (_pqPhysicalTypes[physical] != chunk.physicalType) {
@@ -478,6 +479,11 @@ _PqColumn _pqReadColumn(
     }
     final body = Uint8List.sublistView(bytes, position, position + compressed);
     position += compressed;
+    if (verifyChecksums) {
+      if (header.get<int>(4) case final crc? when crc != _pqCrc32(body)) {
+        throw const FormatException('CRC checksum verification failed');
+      }
+    }
     final type = header.need<int>(1);
     if (type == 2) {
       final page = header.need<_ThriftStruct>(7);
