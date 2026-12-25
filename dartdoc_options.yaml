@@ -2,9 +2,11 @@ dartdoc:
   include:
     - dartarrow
     - dartarrow_c
+    - dartarrow_csv
     - dartarrow_compute
     - dartarrow_feather
     - dartarrow_ipc
     - dartarrow_json
+    - dartarrow_ndjson
     - dartarrow_parquet
     - dartarrow_types
