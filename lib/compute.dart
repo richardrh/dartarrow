@@ -29,11 +29,17 @@ import 'src/core.dart';
 
 export 'src/core.dart'
     show
+        AssumeTimezoneOptions,
         CountOptions,
+        DayOfWeekOptions,
         FunctionOptions,
         NullOptions,
+        RoundTemporalOptions,
         ScalarAggregateOptions,
+        StrftimeOptions,
+        StrptimeOptions,
         VarianceOptions,
+        WeekOptions,
         callFunction,
         listFunctions;
 
@@ -225,3 +231,271 @@ Scalar stddev(
   x,
   VarianceOptions(ddof: ddof, skipNulls: skipNulls, minCount: minCount),
 );
+
+// ---------------------------------------------------------- temporal --
+//
+// Dates and timestamps with a time zone are converted to local time first.
+
+dynamic _temporal(String name, Object? x, [FunctionOptions? options]) =>
+    callFunction(name, [x], options);
+
+/// The year of each date or timestamp.
+dynamic year(Object? x) => _temporal('year', x);
+
+/// The US epidemiological year (weeks start on Sunday).
+dynamic usYear(Object? x) => _temporal('us_year', x);
+
+/// The ISO 8601 week-numbering year.
+dynamic isoYear(Object? x) => _temporal('iso_year', x);
+
+/// The quarter, 1 to 4.
+dynamic quarter(Object? x) => _temporal('quarter', x);
+
+/// The month, January = 1.
+dynamic month(Object? x) => _temporal('month', x);
+
+/// The week of the year, numbered as the options say.
+dynamic week(
+  Object? x, {
+  bool weekStartsMonday = true,
+  bool countFromZero = false,
+  bool firstWeekIsFullyInYear = false,
+}) => _temporal(
+  'week',
+  x,
+  WeekOptions(
+    weekStartsMonday: weekStartsMonday,
+    countFromZero: countFromZero,
+    firstWeekIsFullyInYear: firstWeekIsFullyInYear,
+  ),
+);
+
+/// The ISO 8601 week of the year, 1 to 53.
+dynamic isoWeek(Object? x) => _temporal('iso_week', x);
+
+/// The US week of the year (weeks start on Sunday), 1 to 53.
+dynamic usWeek(Object? x) => _temporal('us_week', x);
+
+/// The day of the month.
+dynamic day(Object? x) => _temporal('day', x);
+
+/// The day of the week: [weekStart] (Monday = 1 ... Sunday = 7) is 0, or 1
+/// without [countFromZero].
+dynamic dayOfWeek(Object? x, {bool countFromZero = true, int weekStart = 1}) =>
+    _temporal(
+      'day_of_week',
+      x,
+      DayOfWeekOptions(countFromZero: countFromZero, weekStart: weekStart),
+    );
+
+/// The day of the year, January 1 = 1.
+dynamic dayOfYear(Object? x) => _temporal('day_of_year', x);
+
+/// The hour of each time or timestamp.
+dynamic hour(Object? x) => _temporal('hour', x);
+
+/// The minute.
+dynamic minute(Object? x) => _temporal('minute', x);
+
+/// The second.
+dynamic second(Object? x) => _temporal('second', x);
+
+/// Milliseconds since the last full second.
+dynamic millisecond(Object? x) => _temporal('millisecond', x);
+
+/// Microseconds since the last full millisecond.
+dynamic microsecond(Object? x) => _temporal('microsecond', x);
+
+/// Nanoseconds since the last full microsecond.
+dynamic nanosecond(Object? x) => _temporal('nanosecond', x);
+
+/// The fraction of a second since the last full second, as a double.
+dynamic subsecond(Object? x) => _temporal('subsecond', x);
+
+/// A struct of `iso_year`, `iso_week` and `iso_day_of_week` (Monday = 1).
+dynamic isoCalendar(Object? x) => _temporal('iso_calendar', x);
+
+/// A struct of `year`, `month` and `day`.
+dynamic yearMonthDay(Object? x) => _temporal('year_month_day', x);
+
+/// Whether the year is a leap year.
+dynamic isLeapYear(Object? x) => _temporal('is_leap_year', x);
+
+/// Whether a zoned timestamp is in daylight saving time.
+dynamic isDst(Object? x) => _temporal('is_dst', x);
+
+/// A zoned timestamp's local wall-clock time, without a zone.
+dynamic localTimestamp(Object? x) => _temporal('local_timestamp', x);
+
+/// Reads naive timestamps as local times of [timezone]. [ambiguous] and
+/// [nonexistent] local times are `'raise'`, `'earliest'` or `'latest'`.
+dynamic assumeTimezone(
+  Object? x,
+  String timezone, {
+  String ambiguous = 'raise',
+  String nonexistent = 'raise',
+}) => _temporal(
+  'assume_timezone',
+  x,
+  AssumeTimezoneOptions(
+    timezone,
+    ambiguous: ambiguous,
+    nonexistent: nonexistent,
+  ),
+);
+
+/// Formats temporal values with a C `strftime` [format]; only the `C`
+/// [locale] exists.
+dynamic strftime(
+  Object? x, {
+  String format = '%Y-%m-%dT%H:%M:%S',
+  String locale = 'C',
+}) => _temporal('strftime', x, StrftimeOptions(format: format, locale: locale));
+
+/// Parses strings with a C `strptime` [format] into timestamps of [unit];
+/// a string that does not parse is `ArrowInvalid`, or null with
+/// [errorIsNull].
+dynamic strptime(
+  Object? x, {
+  required String format,
+  required Object unit,
+  bool errorIsNull = false,
+}) => _temporal(
+  'strptime',
+  x,
+  StrptimeOptions(format, unit, errorIsNull: errorIsNull),
+);
+
+RoundTemporalOptions _round(
+  int multiple,
+  String unit,
+  bool weekStartsMonday,
+  bool ceilIsStrictlyGreater,
+  bool calendarBasedOrigin,
+) => RoundTemporalOptions(
+  multiple: multiple,
+  unit: unit,
+  weekStartsMonday: weekStartsMonday,
+  ceilIsStrictlyGreater: ceilIsStrictlyGreater,
+  calendarBasedOrigin: calendarBasedOrigin,
+);
+
+/// Rounds down to a [multiple] of [unit] (`'nanosecond'` ... `'year'`).
+dynamic floorTemporal(
+  Object? x, {
+  int multiple = 1,
+  String unit = 'day',
+  bool weekStartsMonday = true,
+  bool ceilIsStrictlyGreater = false,
+  bool calendarBasedOrigin = false,
+}) => _temporal(
+  'floor_temporal',
+  x,
+  _round(
+    multiple,
+    unit,
+    weekStartsMonday,
+    ceilIsStrictlyGreater,
+    calendarBasedOrigin,
+  ),
+);
+
+/// Rounds up to a [multiple] of [unit].
+dynamic ceilTemporal(
+  Object? x, {
+  int multiple = 1,
+  String unit = 'day',
+  bool weekStartsMonday = true,
+  bool ceilIsStrictlyGreater = false,
+  bool calendarBasedOrigin = false,
+}) => _temporal(
+  'ceil_temporal',
+  x,
+  _round(
+    multiple,
+    unit,
+    weekStartsMonday,
+    ceilIsStrictlyGreater,
+    calendarBasedOrigin,
+  ),
+);
+
+/// Rounds to the nearest [multiple] of [unit]; ties round up.
+dynamic roundTemporal(
+  Object? x, {
+  int multiple = 1,
+  String unit = 'day',
+  bool weekStartsMonday = true,
+  bool ceilIsStrictlyGreater = false,
+  bool calendarBasedOrigin = false,
+}) => _temporal(
+  'round_temporal',
+  x,
+  _round(
+    multiple,
+    unit,
+    weekStartsMonday,
+    ceilIsStrictlyGreater,
+    calendarBasedOrigin,
+  ),
+);
+
+/// Year boundaries crossed from [start] to [end].
+dynamic yearsBetween(Object? start, Object? end) =>
+    callFunction('years_between', [start, end]);
+
+/// Quarter boundaries crossed from [start] to [end].
+dynamic quartersBetween(Object? start, Object? end) =>
+    callFunction('quarters_between', [start, end]);
+
+/// Week boundaries crossed from [start] to [end], weeks starting on
+/// [weekStart] (Monday = 1).
+dynamic weeksBetween(
+  Object? start,
+  Object? end, {
+  bool countFromZero = true,
+  int weekStart = 1,
+}) => callFunction('weeks_between', [
+  start,
+  end,
+], DayOfWeekOptions(countFromZero: countFromZero, weekStart: weekStart));
+
+/// Day boundaries crossed from [start] to [end].
+dynamic daysBetween(Object? start, Object? end) =>
+    callFunction('days_between', [start, end]);
+
+/// Hour boundaries crossed from [start] to [end].
+dynamic hoursBetween(Object? start, Object? end) =>
+    callFunction('hours_between', [start, end]);
+
+/// Minute boundaries crossed from [start] to [end].
+dynamic minutesBetween(Object? start, Object? end) =>
+    callFunction('minutes_between', [start, end]);
+
+/// Second boundaries crossed from [start] to [end].
+dynamic secondsBetween(Object? start, Object? end) =>
+    callFunction('seconds_between', [start, end]);
+
+/// Millisecond boundaries crossed from [start] to [end].
+dynamic millisecondsBetween(Object? start, Object? end) =>
+    callFunction('milliseconds_between', [start, end]);
+
+/// Microsecond boundaries crossed from [start] to [end].
+dynamic microsecondsBetween(Object? start, Object? end) =>
+    callFunction('microseconds_between', [start, end]);
+
+/// Nanosecond boundaries crossed from [start] to [end].
+dynamic nanosecondsBetween(Object? start, Object? end) =>
+    callFunction('nanoseconds_between', [start, end]);
+
+/// Months between [start] and [end] as a month interval.
+dynamic monthIntervalBetween(Object? start, Object? end) =>
+    callFunction('month_interval_between', [start, end]);
+
+/// Months, days and nanoseconds between [start] and [end].
+dynamic monthDayNanoIntervalBetween(Object? start, Object? end) =>
+    callFunction('month_day_nano_interval_between', [start, end]);
+
+/// Days and milliseconds between [start] and [end].
+dynamic dayTimeIntervalBetween(Object? start, Object? end) =>
+    callFunction('day_time_interval_between', [start, end]);
