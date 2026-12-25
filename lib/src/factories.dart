@@ -116,6 +116,12 @@ Array array(
       dtype is DurationType) {
     return _encodeNative(dtype, input.length, at, safe);
   }
+  try {
+    final nested = _encodeNestedNative(dtype, input.length, at, safe);
+    if (nested != null) return nested;
+  } on Object {
+    // The generic path below raises the error for the first bad row.
+  }
   return Array._fromRaw(dtype, [
     for (var i = 0; i < input.length; i++) _nativeRaw(at(i), dtype, safe: safe),
   ]);
