@@ -18,7 +18,8 @@ pools) and Substrait/Acero and Flight are out of scope.
 | `pyarrow.parquet` | `package:dartarrow/parquet.dart` | `read_table`, `ParquetFile`, `read_schema`, `read_metadata`: done. Writing: milestone 4 |
 | `pyarrow.csv` | `package:dartarrow/csv.dart` | Done |
 | `pyarrow.json` | `package:dartarrow/ndjson.dart` | Done; `json.dart` is this package's own codec |
-| `pyarrow.fs`, `pyarrow.dataset`, `pyarrow.orc` | — | Milestone 5 |
+| `pyarrow.orc` | `package:dartarrow/orc.dart` | Done |
+| `pyarrow.fs`, `pyarrow.dataset` | — | Milestone 5 |
 | C Data Interface import/export (`_import_from_c`, `_export_to_c`) | `package:dartarrow/arrow_c.dart` | Done, without PyCapsules and the device interface |
 
 ## Spelling
@@ -108,6 +109,13 @@ expressed in Dart, dartarrow does something else:
   strings, decimals and nested types raise `ArrowTypeError`. `ArrayBuilder`
   and `RecordBatchBuilder` have no PyArrow counterpart beyond
   `StringBuilder`.
+- **ORC.** LZO is not supported. An unknown column name is an
+  `ArgumentError`, where PyArrow raises `OSError`. `stripeSize` measures the
+  Arrow data, so stripes end at other rows than PyArrow's; `batchSize` and
+  `paddingTolerance` have no effect. Any `compressionBlockSize` works, and
+  `writeTable` also takes a `RecordBatch`. Files name the C++ writer, as
+  PyArrow's do, so that readers treat them the same. Slices of struct
+  columns are written correctly, where PyArrow 26 ignores the offset.
 - **CSV and JSON.** Reading is serial, so `useThreads` has no effect, except
   that `InvalidRow.number` is null with it, as in PyArrow. Encodings are
   UTF-8, Latin-1 and ASCII, and compressed paths `.gz`, `.lz4` and `.zst`. A
@@ -185,6 +193,8 @@ expectations. CI regenerates every fixture and fails on any change.
 | `oracle_compute_strings.py` | 3,651 values and 780 type combinations | String and binary functions over types, options, multi-byte text, patterns and errors |
 | `oracle_compute_temporal.py` | 2,169 | Temporal functions over types, units, zones, options, nulls and errors |
 | `oracle_csv.py`, `oracle_ndjson.py` | 883 | Reading and writing with every option, inference, block boundaries, conversions and errors |
+| `oracle_orc.py` | 299 read, 40 write | ORC files over types, encodings, compression, nesting, selection, and files of other writers from Apache's repository |
+| `orc_interop.py` | 128 | PyArrow reads ORC files written by Dart |
 | `oracle_ipcfull.py` | 141 | IPC options, versions, dictionaries, metadata, messages, big-endian files, Feather and argument errors |
 | `arrow_ipc_interop.py` | 90 + 544 | Dart reads every PyArrow IPC file; PyArrow reads every Dart-written file, in each compression, version and framing |
 | `c_data_interop.py` | 65 (live) | PyArrow in the same process exchanges structs both ways |

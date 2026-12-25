@@ -103,6 +103,11 @@ jobs:
         run: |
           dart run tool/conformance/arrow_ipc_interop.dart --out build/arrow_ipc_dart
           python tool/conformance/arrow_ipc_interop.py verify --output build/arrow_ipc_dart
+      - name: Verify Dart-written ORC with PyArrow
+        run: |
+          python tool/conformance/orc_interop.py generate --dir build/orc_interop
+          dart run tool/conformance/orc_interop.dart build/orc_interop
+          python tool/conformance/orc_interop.py verify --dir build/orc_interop
       - name: Exchange data with PyArrow through the C Data Interface
         run: PYTHON=python dart run tool/conformance/c_data_interop.dart
       - name: Require every physical fixture family

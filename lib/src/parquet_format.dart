@@ -224,7 +224,7 @@ final class _PqFileSource extends _PqSource {
     _file.setPositionSync(offset);
     final bytes = _file.readSync(length);
     if (bytes.length != length) {
-      throw const FormatException('Truncated Parquet file');
+      throw const FormatException('Truncated file');
     }
     return bytes;
   }
