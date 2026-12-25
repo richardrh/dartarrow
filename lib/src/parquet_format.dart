@@ -167,6 +167,12 @@ extension on _ThriftStruct {
       get<T>(id) ??
       (throw FormatException('Parquet metadata field $id is missing'));
 
+  /// An optional field that old writers may have used for something else.
+  T? soft<T extends Object>(int id) => switch (this[id]) {
+    final T value => value,
+    _ => null,
+  };
+
   String? text(int id) => switch (get<Uint8List>(id)) {
     final bytes? => utf8.decode(bytes, allowMalformed: true),
     null => null,
@@ -249,6 +255,29 @@ final class FileMetaData {
       metadata = _keyValues(footer.list<_ThriftStruct>(5)) {
     if (numRows < 0) {
       throw FormatException('Invalid Parquet row count $numRows');
+    }
+    try {
+      final leaves = <_PqElement>[];
+      void collect(_PqElement element) {
+        if (!element.isGroup) leaves.add(element);
+        element.children.forEach(collect);
+      }
+
+      _PqSchema._elementTree(_elements).children.forEach(collect);
+      final orders = footer.soft<List<Object>>(7);
+      for (final group in _rowGroups) {
+        for (final (i, column) in group._columns.indexed) {
+          column._createdBy = createdBy;
+          if (i < leaves.length) column._element = leaves[i];
+          if (orders != null &&
+              i < orders.length &&
+              orders[i] is _ThriftStruct) {
+            column._order = (orders[i] as _ThriftStruct).keys.firstOrNull;
+          }
+        }
+      }
+    } on FormatException {
+      // Statistics are then read without their logical type.
     }
   }
 
@@ -334,6 +363,14 @@ final class RowGroupMetaData {
   RowGroupMetaData._(_ThriftStruct group)
     : numRows = group.need<int>(3),
       totalByteSize = group.get<int>(2) ?? 0,
+      sortingColumns = List.unmodifiable([
+        for (final s in group.list<_ThriftStruct>(4))
+          SortingColumn(
+            s.need<int>(1),
+            descending: s.get<bool>(2) ?? false,
+            nullsFirst: s.get<bool>(3) ?? false,
+          ),
+      ]),
       _columns = [
         for (final column in group.list<_ThriftStruct>(1))
           ColumnChunkMetaData._(column),
@@ -348,6 +385,9 @@ final class RowGroupMetaData {
 
   /// Uncompressed bytes of all columns.
   final int totalByteSize;
+
+  /// The sort order the writer declared.
+  final List<SortingColumn> sortingColumns;
 
   final List<ColumnChunkMetaData> _columns;
 
@@ -371,11 +411,15 @@ final class ColumnChunkMetaData {
     return ColumnChunkMetaData._parsed(
       chunk.need<_ThriftStruct>(3),
       chunk.text(1) ?? '',
+      chunk,
     );
   }
 
-  ColumnChunkMetaData._parsed(_ThriftStruct meta, this.filePath)
-    : physicalType = _ipcEnum(_pqPhysicalTypes, meta.need<int>(1), 'type'),
+  ColumnChunkMetaData._parsed(
+    _ThriftStruct meta,
+    this.filePath,
+    _ThriftStruct chunk,
+  ) : physicalType = _ipcEnum(_pqPhysicalTypes, meta.need<int>(1), 'type'),
       encodings = List.unmodifiable([
         for (final e in meta.list<int>(2)) _pqEncodings[e] ?? 'UNKNOWN',
       ]),
@@ -388,7 +432,14 @@ final class ColumnChunkMetaData {
       totalUncompressedSize = meta.need<int>(6),
       totalCompressedSize = meta.need<int>(7),
       dataPageOffset = meta.need<int>(9),
-      dictionaryPageOffset = meta.get<int>(11) {
+      dictionaryPageOffset = meta.get<int>(11),
+      indexPageOffset = meta.soft<int>(10),
+      bloomFilterOffset = meta.soft<int>(14),
+      bloomFilterLength = meta.soft<int>(15),
+      fileOffset = chunk.soft<int>(2) ?? 0,
+      hasOffsetIndex = chunk.containsKey(4),
+      hasColumnIndex = chunk.containsKey(6),
+      _statistics = meta.soft<_ThriftStruct>(12) {
     if (numValues < 0 || totalCompressedSize < 0) {
       throw FormatException('Invalid sizes of Parquet column $pathInSchema');
     }
@@ -415,6 +466,49 @@ final class ColumnChunkMetaData {
   final int totalCompressedSize;
   final int dataPageOffset;
   final int? dictionaryPageOffset;
+  final int? indexPageOffset;
+  final int? bloomFilterOffset;
+  final int? bloomFilterLength;
+  final int fileOffset;
+  final bool hasOffsetIndex;
+  final bool hasColumnIndex;
+  final _ThriftStruct? _statistics;
+  _PqElement? _element;
+  String? _createdBy;
+
+  /// The id of the column order of the file, if it declares one.
+  int? _order;
+
+  bool get hasDictionaryPage => dictionaryPageOffset != null;
+  bool get hasIndexPage => indexPageOffset != null;
+
+  /// Whether the file holds statistics that Arrow C++ trusts: not those of
+  /// an unknown sort order, nor those that old writers compared wrongly.
+  late final bool isStatsSet = () {
+    final stats = _statistics;
+    if (stats == null) return false;
+    final order = _pqSortOrder(_element);
+    if (order == _pqOrderNone && _element?.physical != null) return false;
+    final parsed = Statistics._(
+      stats,
+      physicalType,
+      _element,
+      numValues,
+      _order,
+    );
+    return _pqCorrectStatistics(
+      _createdBy,
+      _pqPhysicalTypes.indexOf(physicalType),
+      order,
+      parsed.minRaw,
+      parsed.maxRaw,
+    );
+  }();
+
+  /// The statistics, or null if not [isStatsSet].
+  late final Statistics? statistics = isStatsSet
+      ? Statistics._(_statistics!, physicalType, _element, numValues, _order)
+      : null;
 
   /// The bytes of the pages. Some old writers understate the size by the
   /// length of a page header, so a little more is read; decoding stops after

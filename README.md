@@ -7,9 +7,9 @@ If you know `pyarrow`, the core will feel familiar: `pa.array`, `pa.schema`,
 behaviour is checked against PyArrow 26 itself. No native library; the only
 runtime dependencies are pure Dart compression and time zone packages.
 
-It covers PyArrow's core module, `pyarrow.types`, Arrow IPC and Feather, reading Parquet,
-CSV, JSON and ORC, joins, `group_by` and every function of `pyarrow.compute`.
-Writing Parquet and datasets are on the way: see [Scope](#scope).
+It covers PyArrow's core module, `pyarrow.types`, Arrow IPC, Feather,
+Parquet, ORC, CSV and JSON files, joins, `group_by` and every function of `pyarrow.compute`.
+Datasets are on the way: see [Scope](#scope).
 
 [Guide](https://richardrh.github.io/dartarrow/) ·
 [API reference](https://richardrh.github.io/dartarrow/api/) ·
@@ -73,6 +73,8 @@ for (final batch in big.iterBatches(batchSize: 10000)) {
   print(batch.numRows);
 }
 big.close();
+
+pq.writeTable(sales, 'copy.parquet', compression: 'zstd');
 ```
 
 CSV and line-delimited JSON, with PyArrow's options:
@@ -115,7 +117,7 @@ More in [`example/`](example/).
 | IPC | Arrow IPC streams and files over bytes, paths, sinks and sockets, one batch in memory at a time; LZ4 and ZSTD compression, delta dictionaries, custom metadata, messages; reads V4, V5 and big-endian data |
 | Feather | Reads V1 and V2, writes V2 |
 | C Data Interface | `package:dartarrow/arrow_c.dart`: import without copying and export of types, arrays, batches and streams, to exchange data with DuckDB, Polars or PyArrow in the same process |
-| Parquet | Reading every type, nesting and encoding PyArrow reads, with Snappy, GZIP, ZSTD and LZ4; column selection, row filters, row groups, batches, metadata |
+| Parquet | Reading and writing every type, nesting and encoding PyArrow supports, with Snappy, GZIP, ZSTD and LZ4; column selection, row filters that skip row groups by their statistics, page indexes, checksums, Bloom filters, metadata |
 | ORC | `package:dartarrow/orc.dart`: reading and writing every type, with ZLIB, Snappy, LZ4 and ZSTD, statistics and Bloom filters |
 | CSV, JSON | Reading with type inference, whole or in batches, and writing CSV; every option of `pyarrow.csv` and `pyarrow.json` |
 | Compression | `compress`/`decompress` with lz4, lz4_raw, zstd, snappy and gzip |
@@ -130,8 +132,7 @@ IPC interop in both directions, and Parquet files from Apache's
 Not here yet, in planned order:
 
 1. Expressions.
-2. Writing Parquet.
-3. Filesystems and datasets.
+2. Filesystems and datasets.
 
 Out of scope: numpy, pandas, Tensor/SparseTensor, CUDA, Gandiva, HDFS,
 memory pools, Substrait/Acero and Flight.

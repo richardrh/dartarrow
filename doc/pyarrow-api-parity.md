@@ -15,7 +15,7 @@ pools) and Substrait/Acero and Flight are out of scope.
 | `pyarrow.ipc` | `package:dartarrow/ipc.dart` | Done, except tensors |
 | `pyarrow.feather` | `package:dartarrow/feather.dart` | Done, except writing V1 |
 | `pyarrow.compute` | `package:dartarrow/compute.dart` | Every function of `list_functions()` except `hash_*`, which `Table.group_by` uses; expressions: milestone 5 |
-| `pyarrow.parquet` | `package:dartarrow/parquet.dart` | `read_table`, `ParquetFile`, `read_schema`, `read_metadata`: done. Writing: milestone 4 |
+| `pyarrow.parquet` | `package:dartarrow/parquet.dart` | Reading and writing files: done, without encryption and content-defined chunking. Directories: milestone 5 |
 | `pyarrow.csv` | `package:dartarrow/csv.dart` | Done |
 | `pyarrow.json` | `package:dartarrow/ndjson.dart` | Done; `json.dart` is this package's own codec |
 | `pyarrow.orc` | `package:dartarrow/orc.dart` | Done |
@@ -154,9 +154,12 @@ expressed in Dart, dartarrow does something else:
   one, and a null `by` key matches only null.
 - **Parquet.** Reading is single-threaded and synchronous, from a path or
   bytes. `readTable` gives one chunk per row group and reads one file, not a
-  directory. `filters` do not use statistics to skip row groups, and may also
-  name struct fields (`'point.x'`). Column statistics, page checksums, page
-  indexes and Bloom filters are ignored. Brotli, LZO, ALP, encryption and
+  directory. `filters` may also name struct fields (`'point.x'`).
+  Page indexes and Bloom filters are written but not used for reading. Pages
+  end at other rows than in PyArrow's files. Statistics of dictionary columns
+  leave out values that only null slots refer to, and an `ARROW:schema` key
+  in the schema metadata is dropped, since PyArrow cannot read its own file
+  with one. An unknown codec name is an `ArgumentError`. Brotli, LZO, ALP, encryption and
   12-byte timestamps raise `ArrowNotImplementedError`. Data pages without
   values are skipped, as the format requires; PyArrow 26 stops at them and
   drops the rows that follow. Dictionaries nested in other types are read
@@ -202,6 +205,8 @@ expectations. CI regenerates every fixture and fails on any change.
 | `oracle_compute_strings.py` | 3,651 values and 780 type combinations | String and binary functions over types, options, multi-byte text, patterns and errors |
 | `oracle_compute_temporal.py` | 2,169 | Temporal functions over types, units, zones, options, nulls and errors |
 | `oracle_csv.py`, `oracle_ndjson.py` | 883 | Reading and writing with every option, inference, block boundaries, conversions and errors |
+| `oracle_parquet_statistics.py` | 314 | Column statistics, row groups skipped by filters, page checksums |
+| `parquet_interop.py` | 894 and random tables | PyArrow reads Parquet files written by Dart and compares them with its own |
 | `oracle_orc.py` | 299 read, 40 write | ORC files over types, encodings, compression, nesting, selection, and files of other writers from Apache's repository |
 | `orc_interop.py` | 128 | PyArrow reads ORC files written by Dart |
 | `oracle_ipcfull.py` | 141 | IPC options, versions, dictionaries, metadata, messages, big-endian files, Feather and argument errors |

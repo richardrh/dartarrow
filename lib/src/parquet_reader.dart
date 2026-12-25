@@ -366,17 +366,21 @@ Array _pqListArray(
 /// requested columns are read from it.
 final class ParquetFile {
   /// Opens [source]. String and binary columns whose dotted path is in
-  /// [readDictionary] are read as dictionary arrays.
+  /// [readDictionary] are read as dictionary arrays. With
+  /// [pageChecksumVerification], a page whose CRC disagrees raises
+  /// [FormatException].
   factory ParquetFile(
     Object source, {
     Iterable<String> readDictionary = const [],
+    bool pageChecksumVerification = false,
   }) {
     final opened = _PqSource(source);
     try {
       return _pqGuard(() {
         final metadata = FileMetaData._read(opened);
         final schema = _PqSchema(metadata, readDictionary.toSet());
-        return ParquetFile._(opened, metadata, schema);
+        return ParquetFile._(opened, metadata, schema)
+          .._verify = pageChecksumVerification;
       });
     } on Object {
       opened.close();
@@ -392,6 +396,7 @@ final class ParquetFile {
   final _PqSource _source;
   final _PqSchema _schema;
   bool _closed = false;
+  bool _verify = false;
 
   /// The footer.
   final FileMetaData metadata;
@@ -546,6 +551,7 @@ final class ParquetFile {
                   chunk,
                   chunk._bytes(_source),
                   keepIndices: node.type is DictionaryType,
+                  verifyChecksums: _verify,
                 );
               }
               node.children.forEach(load);
@@ -696,13 +702,20 @@ Object _pqCompare(ChunkedArray column, String op, Object? value) {
 /// The operators are `=`, `==`, `!=`, `<`, `>`, `<=`, `>=`, `in` and
 /// `not in`; filter columns need not be selected. String and binary columns
 /// whose dotted path is in [readDictionary] become dictionary arrays.
+/// Row groups whose statistics prove that no row matches are not read.
+/// [pageChecksumVerification] checks the CRC of pages that have one.
 Table readTable(
   Object source, {
   Iterable<String>? columns,
   List<Object?>? filters,
   Iterable<String> readDictionary = const [],
+  bool pageChecksumVerification = false,
 }) {
-  final file = ParquetFile(source, readDictionary: readDictionary);
+  final file = ParquetFile(
+    source,
+    readDictionary: readDictionary,
+    pageChecksumVerification: pageChecksumVerification,
+  );
   try {
     if (columns == null && filters == null) return file.read();
     final outputs = columns == null
@@ -737,6 +750,10 @@ Table readTable(
     final parts = <Table>[];
     for (var i = 0; i < file.numRowGroups; i++) {
       Object? mask;
+      if (inputs.isNotEmpty &&
+          conditions.every((all) => _pqSkipGroup(file, i, all))) {
+        continue;
+      }
       if (inputs.isNotEmpty) {
         final rows = _pqGuard(
           () => file._tableOf(filterNodes, [file._readGroup(i, filterNodes)]),
@@ -786,5 +803,21 @@ Schema readSchema(Object source) =>
     _pqOpened(source, (file) => file.schemaArrow);
 
 /// The footer of a Parquet file, as `pyarrow.parquet.read_metadata`.
-FileMetaData readMetadata(Object source) =>
-    _pqOpened(source, (file) => file.metadata);
+FileMetaData readMetadata(Object source) {
+  final opened = _PqSource(source);
+  try {
+    return _pqGuard(() {
+      final metadata = FileMetaData._read(opened);
+      try {
+        // Nested groups must be well formed; leaf annotations need not be
+        // ones Arrow can read.
+        _PqSchema(metadata, const {});
+      } on ArrowNotImplementedError {
+        // The footer is still readable.
+      }
+      return metadata;
+    });
+  } finally {
+    opened.close();
+  }
+}
