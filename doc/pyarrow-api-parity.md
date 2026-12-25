@@ -14,7 +14,7 @@ pools) and Substrait/Acero and Flight are out of scope.
 | `pyarrow.types` | `package:dartarrow/types.dart` | Done |
 | `pyarrow.ipc` | `package:dartarrow/ipc.dart` | Done, except tensors |
 | `pyarrow.feather` | `package:dartarrow/feather.dart` | Done, except writing V1 |
-| `pyarrow.compute` | `package:dartarrow/compute.dart` | Arithmetic, comparisons, boolean logic, null tests, aggregates, `call_function`, `Table.group_by`, `Table.join`, `Table.join_asof`, temporal and string functions: done. Rounding, math, set membership and conditional functions, and expressions: milestone 3. The array/table methods backed by compute (`take`, `filter`, `sort`, `sort_by`, `unique`, `value_counts`, `dictionary_encode`, `fill_null`, `drop_null`, `index`) already exist |
+| `pyarrow.compute` | `package:dartarrow/compute.dart` | Every function of `list_functions()` except `hash_*`, which `Table.group_by` uses; expressions: milestone 5 |
 | `pyarrow.parquet` | `package:dartarrow/parquet.dart` | `read_table`, `ParquetFile`, `read_schema`, `read_metadata`: done. Writing: milestone 4 |
 | `pyarrow.csv` | `package:dartarrow/csv.dart` | Done |
 | `pyarrow.json` | `package:dartarrow/ndjson.dart` | Done; `json.dart` is this package's own codec |
@@ -116,6 +116,14 @@ expressed in Dart, dartarrow does something else:
   `writeTable` also takes a `RecordBatch`. Files name the C++ writer, as
   PyArrow's do, so that readers treat them the same. Slices of struct
   columns are written correctly, where PyArrow 26 ignores the offset.
+- **Math and vector functions.** Trigonometric, exponential and statistical
+  results can differ in the last digits, more so for float32, which is
+  computed as float64 and rounded. The order that PyArrow leaves open is
+  stable here: ties in `selectKUnstable` and both sides of
+  `partitionNthIndices`, which PyArrow 26 gets wrong for chunked arrays.
+  `callFunction('random', [n], options)` takes the length as its argument and
+  uses Dart's generator. `CastOptions` maps its flags to safe or unsafe casts
+  of the conversions they govern.
 - **CSV and JSON.** Reading is serial, so `useThreads` has no effect, except
   that `InvalidRow.number` is null with it, as in PyArrow. Encodings are
   UTF-8, Latin-1 and ASCII, and compressed paths `.gz`, `.lz4` and `.zst`. A
@@ -190,6 +198,7 @@ expectations. CI regenerates every fixture and fails on any change.
 | --- | --- | --- |
 | `generate_fixtures.py` → `dart_probe.dart --require-full` | 300 | Physical layouts of every type family, slices, foreign buffers |
 | `generate_api_fixtures.py` → `api_probe.dart` | 219 | Construction, inference, scalars, schemas, tables, metadata |
+| `oracle_compute_math.py`, `oracle_compute_vector.py` | 5,765, and the result type of every function for 48 types | Rounding, math, conditions, set lookup, sorting, cumulative, nested and statistical functions |
 | `oracle_compute_strings.py` | 3,651 values and 780 type combinations | String and binary functions over types, options, multi-byte text, patterns and errors |
 | `oracle_compute_temporal.py` | 2,169 | Temporal functions over types, units, zones, options, nulls and errors |
 | `oracle_csv.py`, `oracle_ndjson.py` | 883 | Reading and writing with every option, inference, block boundaries, conversions and errors |
