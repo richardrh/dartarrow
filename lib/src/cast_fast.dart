@@ -156,7 +156,7 @@ Array _stringsToNumbers(Array source, DataType target, Uint8List? validity) {
       out[i] =
           _parseDecimalBytes(bytes, start, end, target) ??
           _parseIntegerText(
-            const Utf8Decoder().convert(bytes, start, end),
+            _utf8Text(bytes, start, end),
             target,
           ).toSigned(64).toInt();
     }
@@ -170,7 +170,7 @@ Array _stringsToNumbers(Array source, DataType target, Uint8List? validity) {
     final bytes = data ?? _viewBytes(source, slot);
     final start = data == null ? 0 : source._offsetAt(slot);
     final end = data == null ? bytes.length : source._offsetAt(slot + 1);
-    final text = const Utf8Decoder().convert(bytes, start, end);
+    final text = _utf8Text(bytes, start, end);
     out[i] = _isPlainFloat(bytes, start, end)
         ? double.parse(text)
         : _parseFloatText(text, type);

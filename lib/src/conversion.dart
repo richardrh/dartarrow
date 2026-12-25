@@ -471,12 +471,7 @@ _Value? _castRaw(
           target is FloatingType ||
           target is DecimalType)) {
     // Arrow parses binary as text for numeric targets.
-    return _nativeRaw(
-      utf8.decode(raw.bytes),
-      target,
-      safe: safe,
-      casting: true,
-    );
+    return _nativeRaw(_utf8Text(raw.bytes), target, safe: safe, casting: true);
   }
   if ((raw is _StringValue || raw is _BinaryValue) &&
       (target is BooleanType ||
@@ -484,7 +479,7 @@ _Value? _castRaw(
           target is TimestampType)) {
     final text = raw is _StringValue
         ? raw.value
-        : utf8.decode((raw as _BinaryValue).bytes);
+        : _utf8Text((raw as _BinaryValue).bytes);
     return switch (target) {
       BooleanType() => _parseBoolean(text),
       DateType() => _parseDate(text, target),
@@ -727,7 +722,7 @@ _Value? _nativeRaw(
   }
   if (type is Utf8Type) {
     if (value is String) return _StringValue(value);
-    if (value is Uint8List) return _StringValue(utf8.decode(value));
+    if (value is Uint8List) return _StringValue(_utf8Text(value));
     if (casting && value is DecimalValue) {
       return _StringValue(_decimalText(value.unscaled, value.scale));
     }

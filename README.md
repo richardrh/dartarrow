@@ -99,7 +99,7 @@ More in [`example/`](example/).
 | Objects | `Array`, `Scalar`, `Schema`, `Field`, `RecordBatch`, `ChunkedArray`, `Table`, `Buffer`, `Codec`, printed exactly as PyArrow prints them |
 | Host data | `toTypedList` views as `Int64List`, `Float64List`, ...; `ArrayBuilder` and `RecordBatchBuilder` |
 | Operations | `cast` (PyArrow's full cast table, IANA time zones), `take`, `filter`, `sort`/`sortBy`, `unique`, `valueCounts`, `dictionaryEncode`, `fillNull`, `dropNull`, `index`, column editing, `concatTables`, `unifySchemas`, `flatten` |
-| Compute | Arithmetic (wrapping and checked), comparisons, boolean and Kleene logic, null tests, 14 aggregates, and `Table.groupBy(...).aggregate(...)` with 18 functions, with Arrow's type promotion; all temporal functions (fields, differences, rounding, time zones, `strftime`, `strptime`) |
+| Compute | Arithmetic (wrapping and checked), comparisons, boolean and Kleene logic, null tests, 14 aggregates, and `Table.groupBy(...).aggregate(...)` with 18 functions, with Arrow's type promotion; all temporal functions (fields, differences, rounding, time zones, `strftime`, `strptime`) and string functions (case, search, regular expressions, split, trim, pad, slice, normalize) |
 | Joins | `Table.join` with all eight join types over one or more keys, and `Table.joinAsof` for the nearest key |
 | IPC | Arrow IPC streams and files over bytes, paths, sinks and sockets, one batch in memory at a time; LZ4 and ZSTD compression, delta dictionaries, custom metadata, messages; reads V4, V5 and big-endian data |
 | Feather | Reads V1 and V2, writes V2 |
@@ -116,7 +116,7 @@ IPC interop in both directions, and Parquet files from Apache's
 
 Not here yet, in planned order:
 
-1. The rest of `pyarrow.compute`: string, rounding, math, set
+1. The rest of `pyarrow.compute`: rounding, math, set
    membership and conditional functions, and expressions.
 2. Writing Parquet, and CSV and line-delimited JSON.
 3. Filesystems, datasets and ORC.

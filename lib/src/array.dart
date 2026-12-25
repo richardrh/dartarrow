@@ -653,7 +653,7 @@ final class Array {
           _offsetAt(i + 1),
         );
         return t is Utf8Type
-            ? _StringValue(utf8.decode(bytes))
+            ? _StringValue(_utf8Text(bytes))
             : _BinaryValue(bytes);
       }
       if (t is ListType) {
