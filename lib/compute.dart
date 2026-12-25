@@ -29,31 +29,65 @@ import 'src/core.dart';
 
 export 'src/core.dart'
     show
+        ArraySortOptions,
         AssumeTimezoneOptions,
         callFunction,
+        CastOptions,
         CountOptions,
+        CumulativeOptions,
         DayOfWeekOptions,
+        DictionaryEncodeOptions,
+        ElementWiseAggregateOptions,
         ExtractRegexOptions,
         ExtractRegexSpanOptions,
+        FilterOptions,
         FunctionOptions,
+        IndexOptions,
+        InversePermutationOptions,
         JoinOptions,
+        ListFlattenOptions,
         listFunctions,
+        ListSliceOptions,
+        MakeStructOptions,
+        MapLookupOptions,
         MatchSubstringOptions,
+        ModeOptions,
         NullOptions,
         PadOptions,
+        PairwiseOptions,
+        PartitionNthOptions,
+        PivotWiderOptions,
+        QuantileOptions,
+        RandomOptions,
+        RankOptions,
+        RankQuantileOptions,
         ReplaceSliceOptions,
         ReplaceSubstringOptions,
+        RoundBinaryOptions,
+        RoundOptions,
         RoundTemporalOptions,
+        RoundToMultipleOptions,
+        RunEndEncodeOptions,
         ScalarAggregateOptions,
+        ScatterOptions,
+        SearchSortedOptions,
+        SelectKOptions,
+        SetLookupOptions,
+        SkewOptions,
         SliceOptions,
+        SortOptions,
         SplitOptions,
         SplitPatternOptions,
         StrftimeOptions,
         StrptimeOptions,
+        StructFieldOptions,
+        TakeOptions,
+        TDigestOptions,
         TrimOptions,
         Utf8NormalizeOptions,
         VarianceOptions,
         WeekOptions,
+        WinsorizeOptions,
         ZeroFillOptions;
 
 /// [left] + [right]; integers wrap on overflow.
@@ -1014,3 +1048,773 @@ dynamic extractRegexSpan(Object? strings, String pattern) => callFunction(
   [strings],
   ExtractRegexSpanOptions(pattern),
 );
+// ------------------------------------------------------------- math --
+
+dynamic _unary(String name, Object? x) => callFunction(name, [x]);
+dynamic _binary(String name, Object? x, Object? y) =>
+    callFunction(name, [x, y]);
+
+/// The square root of [x]; NaN for negative numbers.
+dynamic sqrt(Object? x) => _unary('sqrt', x);
+
+/// [sqrt] raising `ArrowInvalid` for negative numbers.
+dynamic sqrtChecked(Object? x) => _unary('sqrt_checked', x);
+
+/// e to the power [x].
+dynamic exp(Object? x) => _unary('exp', x);
+
+/// e to the power [x], minus one, accurate near zero.
+dynamic expm1(Object? x) => _unary('expm1', x);
+
+/// The natural logarithm of [x].
+dynamic ln(Object? x) => _unary('ln', x);
+
+/// [ln] raising `ArrowInvalid` for zero and negative numbers.
+dynamic lnChecked(Object? x) => _unary('ln_checked', x);
+
+/// The base 10 logarithm of [x].
+dynamic log10(Object? x) => _unary('log10', x);
+
+/// [log10] raising `ArrowInvalid` for zero and negative numbers.
+dynamic log10Checked(Object? x) => _unary('log10_checked', x);
+
+/// The natural logarithm of 1 + [x], accurate near zero.
+dynamic log1p(Object? x) => _unary('log1p', x);
+
+/// [log1p] raising `ArrowInvalid` for -1 and below.
+dynamic log1pChecked(Object? x) => _unary('log1p_checked', x);
+
+/// The base 2 logarithm of [x].
+dynamic log2(Object? x) => _unary('log2', x);
+
+/// [log2] raising `ArrowInvalid` for zero and negative numbers.
+dynamic log2Checked(Object? x) => _unary('log2_checked', x);
+
+/// The base [b] logarithm of [x].
+dynamic logb(Object? x, Object? b) => _binary('logb', x, b);
+
+/// [logb] raising `ArrowInvalid` for zero and negative numbers.
+dynamic logbChecked(Object? x, Object? b) => _binary('logb_checked', x, b);
+
+/// The sine of [x].
+dynamic sin(Object? x) => _unary('sin', x);
+
+/// [sin] raising `ArrowInvalid` for infinities.
+dynamic sinChecked(Object? x) => _unary('sin_checked', x);
+
+/// The cosine of [x].
+dynamic cos(Object? x) => _unary('cos', x);
+
+/// [cos] raising `ArrowInvalid` for infinities.
+dynamic cosChecked(Object? x) => _unary('cos_checked', x);
+
+/// The tangent of [x].
+dynamic tan(Object? x) => _unary('tan', x);
+
+/// [tan] raising `ArrowInvalid` for infinities.
+dynamic tanChecked(Object? x) => _unary('tan_checked', x);
+
+/// The arc sine of [x].
+dynamic asin(Object? x) => _unary('asin', x);
+
+/// [asin] raising `ArrowInvalid` outside [-1, 1].
+dynamic asinChecked(Object? x) => _unary('asin_checked', x);
+
+/// The arc cosine of [x].
+dynamic acos(Object? x) => _unary('acos', x);
+
+/// [acos] raising `ArrowInvalid` outside [-1, 1].
+dynamic acosChecked(Object? x) => _unary('acos_checked', x);
+
+/// The arc tangent of [x].
+dynamic atan(Object? x) => _unary('atan', x);
+
+/// The angle of the point ([x], [y]), as `atan2(y, x)`.
+dynamic atan2(Object? y, Object? x) => _binary('atan2', y, x);
+
+/// The hyperbolic sine of [x].
+dynamic sinh(Object? x) => _unary('sinh', x);
+
+/// The hyperbolic cosine of [x].
+dynamic cosh(Object? x) => _unary('cosh', x);
+
+/// The hyperbolic tangent of [x].
+dynamic tanh(Object? x) => _unary('tanh', x);
+
+/// The inverse hyperbolic sine of [x].
+dynamic asinh(Object? x) => _unary('asinh', x);
+
+/// The inverse hyperbolic cosine of [x].
+dynamic acosh(Object? x) => _unary('acosh', x);
+
+/// [acosh] raising `ArrowInvalid` below 1.
+dynamic acoshChecked(Object? x) => _unary('acosh_checked', x);
+
+/// The inverse hyperbolic tangent of [x].
+dynamic atanh(Object? x) => _unary('atanh', x);
+
+/// [atanh] raising `ArrowInvalid` outside (-1, 1).
+dynamic atanhChecked(Object? x) => _unary('atanh_checked', x);
+
+/// The square root of [x]² + [y]².
+dynamic hypot(Object? x, Object? y) => _binary('hypot', x, y);
+
+/// [base] to the power [exponent]; integers wrap on overflow.
+dynamic power(Object? base, Object? exponent) =>
+    _binary('power', base, exponent);
+
+/// [power] raising `ArrowInvalid` on integer overflow.
+dynamic powerChecked(Object? base, Object? exponent) =>
+    _binary('power_checked', base, exponent);
+
+/// [dividend] modulo [divisor], with the sign of the divisor (Python's
+/// `%`).
+dynamic modulo(Object? dividend, Object? divisor) =>
+    _binary('modulo', dividend, divisor);
+
+/// [modulo] raising `ArrowInvalid` for any division by zero.
+dynamic moduloChecked(Object? dividend, Object? divisor) =>
+    _binary('modulo_checked', dividend, divisor);
+
+/// The remainder of [dividend] / [divisor], with the sign of the dividend.
+dynamic remainder(Object? dividend, Object? divisor) =>
+    _binary('remainder', dividend, divisor);
+
+/// [remainder] raising `ArrowInvalid` for any division by zero.
+dynamic remainderChecked(Object? dividend, Object? divisor) =>
+    _binary('remainder_checked', dividend, divisor);
+
+/// The largest integer not above [x]; integers become doubles.
+dynamic floor(Object? x) => _unary('floor', x);
+
+/// The smallest integer not below [x]; integers become doubles.
+dynamic ceil(Object? x) => _unary('ceil', x);
+
+/// [x] without its fraction; integers become doubles.
+dynamic trunc(Object? x) => _unary('trunc', x);
+
+/// [x] rounded to [ndigits] decimal digits by [roundMode] (`'down'`,
+/// `'up'`, `'towards_zero'`, `'towards_infinity'`, `'half_down'`,
+/// `'half_up'`, `'half_towards_zero'`, `'half_towards_infinity'`,
+/// `'half_to_even'` or `'half_to_odd'`).
+dynamic round(
+  Object? x, {
+  int ndigits = 0,
+  String roundMode = 'half_to_even',
+}) => callFunction('round', [
+  x,
+], RoundOptions(ndigits: ndigits, roundMode: roundMode));
+
+/// [x] rounded to a multiple of [multiple] by [roundMode].
+dynamic roundToMultiple(
+  Object? x, {
+  Object multiple = 1.0,
+  String roundMode = 'half_to_even',
+}) => callFunction('round_to_multiple', [
+  x,
+], RoundToMultipleOptions(multiple: multiple, roundMode: roundMode));
+
+/// [x] rounded to [s] decimal digits per row by [roundMode].
+dynamic roundBinary(
+  Object? x,
+  Object? s, {
+  String roundMode = 'half_to_even',
+}) => callFunction('round_binary', [
+  x,
+  s,
+], RoundBinaryOptions(roundMode: roundMode));
+
+/// Bitwise and of integers.
+dynamic bitWiseAnd(Object? x, Object? y) => _binary('bit_wise_and', x, y);
+
+/// Bitwise or of integers.
+dynamic bitWiseOr(Object? x, Object? y) => _binary('bit_wise_or', x, y);
+
+/// Bitwise exclusive or of integers.
+dynamic bitWiseXor(Object? x, Object? y) => _binary('bit_wise_xor', x, y);
+
+/// Bitwise not of integers.
+dynamic bitWiseNot(Object? x) => _unary('bit_wise_not', x);
+
+/// [x] shifted left by [y] bits; an out of range shift leaves [x].
+dynamic shiftLeft(Object? x, Object? y) => _binary('shift_left', x, y);
+
+/// [shiftLeft] raising `ArrowInvalid` for an out of range shift.
+dynamic shiftLeftChecked(Object? x, Object? y) =>
+    _binary('shift_left_checked', x, y);
+
+/// [x] shifted right by [y] bits; an out of range shift leaves [x].
+dynamic shiftRight(Object? x, Object? y) => _binary('shift_right', x, y);
+
+/// [shiftRight] raising `ArrowInvalid` for an out of range shift.
+dynamic shiftRightChecked(Object? x, Object? y) =>
+    _binary('shift_right_checked', x, y);
+
+/// Whether each value is finite (not NaN or infinite).
+dynamic isFinite(Object? x) => _unary('is_finite', x);
+
+/// Whether each value is infinite.
+dynamic isInf(Object? x) => _unary('is_inf', x);
+
+/// True for each valid value, null for each null.
+dynamic trueUnlessNull(Object? x) => _unary('true_unless_null', x);
+
+/// The largest of [args] per row; NaN loses to numbers.
+dynamic maxElementWise(List<Object?> args, {bool skipNulls = true}) =>
+    callFunction(
+      'max_element_wise',
+      args,
+      ElementWiseAggregateOptions(skipNulls: skipNulls),
+    );
+
+/// The smallest of [args] per row; NaN loses to numbers.
+dynamic minElementWise(List<Object?> args, {bool skipNulls = true}) =>
+    callFunction(
+      'min_element_wise',
+      args,
+      ElementWiseAggregateOptions(skipNulls: skipNulls),
+    );
+
+// ------------------------------------------------------ conditional --
+
+/// [left] where [cond] is true, [right] where it is false, null where it is
+/// null.
+dynamic ifElse(Object? cond, Object? left, Object? right) =>
+    callFunction('if_else', [cond, left, right]);
+
+/// Per row the value of the first true field of the boolean struct [cond]
+/// among [cases]; one extra case is the else value.
+dynamic caseWhen(Object? cond, List<Object?> cases) =>
+    callFunction('case_when', [cond, ...cases]);
+
+/// Per row the value of `values[indices[i]]`.
+dynamic choose(Object? indices, List<Object?> values) =>
+    callFunction('choose', [indices, ...values]);
+
+/// Per row the first valid value of [values].
+dynamic coalesce(List<Object?> values) => callFunction('coalesce', values);
+
+/// [values] with the rows where [mask] is true taken in turn from
+/// [replacements].
+dynamic replaceWithMask(Object? values, Object? mask, Object? replacements) =>
+    callFunction('replace_with_mask', [values, mask, replacements]);
+
+/// [values] with each null replaced by the last valid value before it.
+dynamic fillNullForward(Object? values) =>
+    callFunction('fill_null_forward', [values]);
+
+/// [values] with each null replaced by the next valid value after it.
+dynamic fillNullBackward(Object? values) =>
+    callFunction('fill_null_backward', [values]);
+
+/// [values] with nulls replaced by [fillValue] (a value, Scalar or Array),
+/// as PyArrow's `pc.fill_null`.
+dynamic fillNull(Object? values, Object? fillValue) {
+  final type = switch (values) {
+    Array(:final type) ||
+    ChunkedArray(:final type) ||
+    Scalar(:final type) => type,
+    _ => throw ArrowTypeError(
+      'fill_null needs an Array, ChunkedArray or Scalar',
+    ),
+  };
+  final fill = switch (fillValue) {
+    Array() || ChunkedArray() => fillValue,
+    final Scalar s when s.type == type => s,
+    final Scalar s => scalar(s.asDart(), type: type),
+    _ => scalar(fillValue, type: type),
+  };
+  return callFunction('coalesce', [values, fill]);
+}
+
+/// Whether each value of [values] is in [valueSet].
+dynamic isIn(Object? values, Object valueSet, {bool skipNulls = false}) =>
+    callFunction('is_in', [
+      values,
+    ], SetLookupOptions(valueSet, skipNulls: skipNulls));
+
+/// The index in [valueSet] of each value of [values], or null.
+dynamic indexIn(Object? values, Object valueSet, {bool skipNulls = false}) =>
+    callFunction('index_in', [
+      values,
+    ], SetLookupOptions(valueSet, skipNulls: skipNulls));
+
+/// [arr] converted to [targetType]; without [safe] lossy conversions are
+/// allowed. [options] replaces both.
+dynamic cast(
+  Object? arr, [
+  DataType? targetType,
+  bool safe = true,
+  CastOptions? options,
+]) => callFunction(
+  'cast',
+  [arr],
+  options ??
+      (safe ? CastOptions.safe(targetType) : CastOptions.unsafe(targetType)),
+);
+
+// ----------------------------------------------------------- vector --
+
+/// The rows of [data] at [indices]; a null index gives a null row.
+dynamic take(Object? data, Object? indices, {bool boundscheck = true}) =>
+    callFunction('take', [
+      data,
+      indices,
+    ], TakeOptions(boundscheck: boundscheck));
+
+/// The rows of [input] where [selectionFilter] is true.
+dynamic filter(
+  Object? input,
+  Object? selectionFilter, {
+  String nullSelectionBehavior = 'drop',
+}) => callFunction('filter', [
+  input,
+  selectionFilter,
+], FilterOptions(nullSelectionBehavior: nullSelectionBehavior));
+
+/// [input] without its null rows.
+dynamic dropNull(Object? input) => callFunction('drop_null', [input]);
+
+/// The row order that sorts [input] by [sortKeys].
+Array sortIndices(
+  Object? input, {
+  List<Record> sortKeys = const [],
+  String? nullPlacement,
+}) => callFunction('sort_indices', [
+  input,
+], SortOptions(sortKeys: sortKeys, nullPlacement: nullPlacement)) as Array;
+
+/// The row order that sorts [array].
+Array arraySortIndices(
+  Object? array, {
+  String order = 'ascending',
+  String nullPlacement = 'at_end',
+}) => callFunction('array_sort_indices', [
+  array,
+], ArraySortOptions(order: order, nullPlacement: nullPlacement)) as Array;
+
+/// Row indices of [array] such that the [pivot]th is in sorted place, with
+/// no greater value before it and no smaller one after.
+Array partitionNthIndices(
+  Object? array,
+  int pivot, {
+  String nullPlacement = 'at_end',
+}) => callFunction('partition_nth_indices', [
+  array,
+], PartitionNthOptions(pivot, nullPlacement: nullPlacement)) as Array;
+
+/// The indices of the first [k] rows of [input] by [sortKeys], in order.
+Array selectKUnstable(Object? input, int k, List<Record> sortKeys) =>
+    callFunction('select_k_unstable', [input], SelectKOptions(k, sortKeys))
+        as Array;
+
+List<Record> _topKeys(
+  Object? values,
+  String order,
+  List<String>? sortKeys,
+  List<String>? nullPlacements,
+) => values is Array || values is ChunkedArray
+    ? [('dummy', order, 'at_end')]
+    : nullPlacements == null
+    ? throw ArrowTypeError(
+        'null_placements are needed to sort a table, as in PyArrow',
+      )
+    : [
+        for (var i = 0; i < (sortKeys ?? const []).length; i++)
+          if (i < nullPlacements.length)
+            (sortKeys![i], order, nullPlacements[i]),
+      ];
+
+/// The indices of the [k] largest values of [values], largest first.
+Array topKUnstable(
+  Object? values,
+  int k, {
+  List<String>? sortKeys,
+  List<String>? nullPlacements,
+}) => selectKUnstable(
+  values,
+  k,
+  _topKeys(values, 'descending', sortKeys, nullPlacements),
+);
+
+/// The indices of the [k] smallest values of [values], smallest first.
+Array bottomKUnstable(
+  Object? values,
+  int k, {
+  List<String>? sortKeys,
+  List<String>? nullPlacements,
+}) => selectKUnstable(
+  values,
+  k,
+  _topKeys(values, 'ascending', sortKeys, nullPlacements),
+);
+
+/// The 1-based rank of each row of [input]; [tiebreaker] is `'min'`,
+/// `'max'`, `'first'` or `'dense'`.
+Array rank(
+  Object? input, {
+  Object sortKeys = 'ascending',
+  String? nullPlacement,
+  String tiebreaker = 'first',
+}) => callFunction(
+  'rank',
+  [input],
+  RankOptions(
+    sortKeys: sortKeys,
+    nullPlacement: nullPlacement,
+    tiebreaker: tiebreaker,
+  ),
+) as Array;
+
+/// The quantile of each row of [input]: (rows below + half the equal rows)
+/// / rows.
+Array rankQuantile(
+  Object? input, {
+  Object sortKeys = 'ascending',
+  String? nullPlacement,
+}) => callFunction(
+  'rank_quantile',
+  [input],
+  RankQuantileOptions(sortKeys: sortKeys, nullPlacement: nullPlacement),
+) as Array;
+
+/// The standard normal quantile of [rankQuantile] per row.
+Array rankNormal(
+  Object? input, {
+  Object sortKeys = 'ascending',
+  String? nullPlacement,
+}) => callFunction(
+  'rank_normal',
+  [input],
+  RankQuantileOptions(sortKeys: sortKeys, nullPlacement: nullPlacement),
+) as Array;
+
+/// The indices of the non-zero valid values of [values].
+Array indicesNonzero(Object? values) =>
+    callFunction('indices_nonzero', [values]) as Array;
+
+/// The distinct values of [array], in order of first occurrence.
+Array unique(Object? array) => callFunction('unique', [array]) as Array;
+
+/// A struct array of the distinct `values` of [array] and their `counts`.
+Array valueCounts(Object? array) =>
+    callFunction('value_counts', [array]) as Array;
+
+/// [array] dictionary encoded; [nullEncoding] `'encode'` makes null a
+/// dictionary value.
+dynamic dictionaryEncode(Object? array, {String nullEncoding = 'mask'}) =>
+    callFunction('dictionary_encode', [
+      array,
+    ], DictionaryEncodeOptions(nullEncoding: nullEncoding));
+
+/// The values of a dictionary array; other arrays unchanged.
+dynamic dictionaryDecode(Object? array) =>
+    callFunction('dictionary_decode', [array]);
+
+/// [array] run-end encoded with run ends of [runEndType] (int32 by
+/// default).
+dynamic runEndEncode(Object? array, {DataType? runEndType}) => callFunction(
+  'run_end_encode',
+  [array],
+  RunEndEncodeOptions(runEndType: runEndType),
+);
+
+/// The plain values of a run-end encoded array.
+dynamic runEndDecode(Object? array) => callFunction('run_end_decode', [array]);
+
+dynamic _cumulative(String name, Object? values, Object? start, bool skip) =>
+    callFunction(name, [
+      values,
+    ], CumulativeOptions(start: start, skipNulls: skip));
+
+/// Running sums of [values] from [start]; integers wrap.
+dynamic cumulativeSum(
+  Object? values, {
+  Object? start,
+  bool skipNulls = false,
+}) => _cumulative('cumulative_sum', values, start, skipNulls);
+
+/// [cumulativeSum] raising `ArrowInvalid` on integer overflow.
+dynamic cumulativeSumChecked(
+  Object? values, {
+  Object? start,
+  bool skipNulls = false,
+}) => _cumulative('cumulative_sum_checked', values, start, skipNulls);
+
+/// Running products of [values] from [start]; integers wrap.
+dynamic cumulativeProd(
+  Object? values, {
+  Object? start,
+  bool skipNulls = false,
+}) => _cumulative('cumulative_prod', values, start, skipNulls);
+
+/// [cumulativeProd] raising `ArrowInvalid` on integer overflow.
+dynamic cumulativeProdChecked(
+  Object? values, {
+  Object? start,
+  bool skipNulls = false,
+}) => _cumulative('cumulative_prod_checked', values, start, skipNulls);
+
+/// Running maxima of [values].
+dynamic cumulativeMax(
+  Object? values, {
+  Object? start,
+  bool skipNulls = false,
+}) => _cumulative('cumulative_max', values, start, skipNulls);
+
+/// Running minima of [values].
+dynamic cumulativeMin(
+  Object? values, {
+  Object? start,
+  bool skipNulls = false,
+}) => _cumulative('cumulative_min', values, start, skipNulls);
+
+/// Running means of [values], as doubles.
+dynamic cumulativeMean(
+  Object? values, {
+  Object? start,
+  bool skipNulls = false,
+}) => _cumulative('cumulative_mean', values, start, skipNulls);
+
+/// Each value of [input] minus the one [period] rows before it.
+dynamic pairwiseDiff(Object? input, {int period = 1}) =>
+    callFunction('pairwise_diff', [input], PairwiseOptions(period: period));
+
+/// [pairwiseDiff] raising `ArrowInvalid` on integer overflow.
+dynamic pairwiseDiffChecked(Object? input, {int period = 1}) => callFunction(
+  'pairwise_diff_checked',
+  [input],
+  PairwiseOptions(period: period),
+);
+
+/// The permutation that undoes [indices]: `out[indices[i]] = i`.
+dynamic inversePermutation(
+  Object? indices, {
+  int maxIndex = -1,
+  DataType? outputType,
+}) => callFunction('inverse_permutation', [
+  indices,
+], InversePermutationOptions(maxIndex: maxIndex, outputType: outputType));
+
+/// [values] placed at [indices]: `out[indices[i]] = values[i]`.
+dynamic scatter(Object? values, Object? indices, {int maxIndex = -1}) =>
+    callFunction('scatter', [
+      values,
+      indices,
+    ], ScatterOptions(maxIndex: maxIndex));
+
+/// [array] clamped to its [lowerLimit] and [upperLimit] quantiles.
+dynamic winsorize(Object? array, double lowerLimit, double upperLimit) =>
+    callFunction('winsorize', [
+      array,
+    ], WinsorizeOptions(lowerLimit, upperLimit));
+
+/// Where each needle goes in the sorted [values]: the first such index
+/// for [side] `'left'`, the last for `'right'`.
+dynamic searchSorted(Object? values, Object? needles, {String side = 'left'}) =>
+    callFunction('search_sorted', [
+      values,
+      needles,
+    ], SearchSortedOptions(side: side));
+
+// ----------------------------------------------------------- nested --
+
+/// The values of the lists of [lists]; with [recursive] down to the
+/// innermost values.
+dynamic listFlatten(Object? lists, {bool recursive = false}) => callFunction(
+  'list_flatten',
+  [lists],
+  ListFlattenOptions(recursive: recursive),
+);
+
+/// For each value of the lists of [lists], the index of its list.
+dynamic listParentIndices(Object? lists) =>
+    callFunction('list_parent_indices', [lists]);
+
+/// The length of each list of [lists].
+dynamic listValueLength(Object? lists) =>
+    callFunction('list_value_length', [lists]);
+
+/// The [index]th value of each list of [lists].
+dynamic listElement(Object? lists, Object? index) =>
+    callFunction('list_element', [lists, index]);
+
+/// The values [start] to [stop] by [step] of each list of [lists].
+dynamic listSlice(
+  Object? lists,
+  int start, {
+  int? stop,
+  int step = 1,
+  bool? returnFixedSizeList,
+}) => callFunction(
+  'list_slice',
+  [lists],
+  ListSliceOptions(
+    start,
+    stop: stop,
+    step: step,
+    returnFixedSizeList: returnFixedSizeList,
+  ),
+);
+
+/// A struct of [args] named [fieldNames].
+dynamic makeStruct(
+  List<Object?> args, {
+  List<String> fieldNames = const [],
+  List<bool>? fieldNullability,
+  List<Map<String, String>?>? fieldMetadata,
+}) => callFunction(
+  'make_struct',
+  args,
+  MakeStructOptions(
+    fieldNames: fieldNames,
+    fieldNullability: fieldNullability,
+    fieldMetadata: fieldMetadata,
+  ),
+);
+
+/// The field of [values] (a struct or union) at the path [indices] of
+/// indices or names.
+dynamic structField(Object? values, List<Object> indices) =>
+    callFunction('struct_field', [values], StructFieldOptions(indices));
+
+/// The item of [queryKey] in each map of [container]; [occurrence] is
+/// `'first'`, `'last'` or `'all'` (a list).
+dynamic mapLookup(Object? container, Object? queryKey, String occurrence) =>
+    callFunction('map_lookup', [
+      container,
+    ], MapLookupOptions(queryKey, occurrence));
+
+// ------------------------------------------------------- statistics --
+
+/// The [n] most common values of [array] with their counts.
+Array mode(
+  Object? array, {
+  int n = 1,
+  bool skipNulls = true,
+  int minCount = 0,
+}) => callFunction('mode', [
+  array,
+], ModeOptions(n: n, skipNulls: skipNulls, minCount: minCount)) as Array;
+
+/// The quantiles [q] (one or a list) of [array].
+Array quantile(
+  Object? array, {
+  Object q = 0.5,
+  String interpolation = 'linear',
+  bool skipNulls = true,
+  int minCount = 0,
+}) => callFunction(
+  'quantile',
+  [array],
+  QuantileOptions(
+    q: q,
+    interpolation: interpolation,
+    skipNulls: skipNulls,
+    minCount: minCount,
+  ),
+) as Array;
+
+/// Approximate quantiles [q] of [array] by t-digest.
+Array tdigest(
+  Object? array, {
+  Object q = 0.5,
+  int delta = 100,
+  int bufferSize = 500,
+  bool skipNulls = true,
+  int minCount = 0,
+}) => callFunction(
+  'tdigest',
+  [array],
+  TDigestOptions(
+    q: q,
+    delta: delta,
+    bufferSize: bufferSize,
+    skipNulls: skipNulls,
+    minCount: minCount,
+  ),
+) as Array;
+
+/// The approximate median of [array].
+Scalar approximateMedian(
+  Object? array, {
+  bool skipNulls = true,
+  int minCount = 1,
+}) => callFunction('approximate_median', [
+  array,
+], ScalarAggregateOptions(skipNulls: skipNulls, minCount: minCount)) as Scalar;
+
+/// The skewness of [array].
+Scalar skew(
+  Object? array, {
+  bool skipNulls = true,
+  bool biased = true,
+  int minCount = 0,
+}) => callFunction(
+  'skew',
+  [array],
+  SkewOptions(skipNulls: skipNulls, biased: biased, minCount: minCount),
+) as Scalar;
+
+/// The excess kurtosis of [array].
+Scalar kurtosis(
+  Object? array, {
+  bool skipNulls = true,
+  bool biased = true,
+  int minCount = 0,
+}) => callFunction(
+  'kurtosis',
+  [array],
+  SkewOptions(skipNulls: skipNulls, biased: biased, minCount: minCount),
+) as Scalar;
+
+/// [first] and [last] of [array] as a struct scalar.
+Scalar firstLast(Object? array, {bool skipNulls = true, int minCount = 1}) =>
+    _aggregate('first_last', array, _scalar(skipNulls, minCount));
+
+/// The index of the first [value] in [data] from [start] to [end], or -1.
+Scalar index(Object? data, Object? value, {int? start, int? end}) {
+  final values = switch (data) {
+    final Array a => a,
+    final ChunkedArray c => c.combineChunks(),
+    _ => throw ArrowTypeError('index needs an Array or ChunkedArray'),
+  };
+  if (start != null && start < 0) {
+    throw RangeError('Offset must be non-negative');
+  }
+  final sliced = start != null
+      ? values.slice(start, end == null ? null : end - start)
+      : end != null
+      ? values.slice(0, end)
+      : values;
+  final target = switch (value) {
+    final Scalar s when s.type == sliced.type => s,
+    final Scalar s => scalar(s.asDart(), type: sliced.type),
+    _ => scalar(value, type: sliced.type),
+  };
+  final result =
+      callFunction('index', [sliced], IndexOptions(target)) as Scalar;
+  final found = result.asDart() as int;
+  return start != null && found >= 0
+      ? scalar(found + start, type: int64())
+      : result;
+}
+
+/// A struct scalar with one field per name of [keyNames], holding the
+/// value of [pivotValues] whose key in [pivotKeys] is that name.
+Scalar pivotWider(
+  Object? pivotKeys,
+  Object? pivotValues,
+  List<String> keyNames, {
+  String unexpectedKeyBehavior = 'ignore',
+}) => callFunction(
+  'pivot_wider',
+  [pivotKeys, pivotValues],
+  PivotWiderOptions(keyNames, unexpectedKeyBehavior: unexpectedKeyBehavior),
+) as Scalar;
+
+/// [n] uniform random doubles in [0, 1); [initializer] is `'system'` or an
+/// integer seed.
+Array random(int n, {Object initializer = 'system'}) =>
+    callFunction('random', [n], RandomOptions(initializer: initializer))
+        as Array;

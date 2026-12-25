@@ -46,6 +46,11 @@ final class NullOptions extends FunctionOptions {
 typedef _ComputeFunction = Object Function(List<Object?>, FunctionOptions?);
 
 final Map<String, _ComputeFunction> _functions = {
+  ..._mathFunctions,
+  ..._conditionalFunctions,
+  ..._vectorFunctions,
+  ..._nestedFunctions,
+  ..._statisticsFunctions,
   for (final op in _Arithmetic.values)
     for (final checked in [false, true])
       checked ? '${op.name}_checked' : op.name: _elementwise(
@@ -999,12 +1004,11 @@ enum _Logic {
 }
 
 Array _logic(_Logic op, _Operand left, _Operand right, int length) {
-  bool accepted(DataType t) => t is BooleanType || t is NullType;
-  if (!accepted(left.type) || !accepted(right.type)) {
+  if (left.type is! BooleanType || right.type is! BooleanType) {
     throw _noKernel(op.function, [left.type, right.type]);
   }
-  final a = _maskList(left.cast(boolType()).array, left.type);
-  final b = _maskList(right.cast(boolType()).array, right.type);
+  final a = _maskList(left.array, left.type);
+  final b = _maskList(right.array, right.type);
   final values = Uint8List((length + 7) ~/ 8);
   final validity = Uint8List((length + 7) ~/ 8);
   var nulls = false;
