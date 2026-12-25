@@ -282,12 +282,14 @@ void main() {
         RecordBatch.fromArrays([b, a], schema: schema);
 
     test('rejected file batch records no dictionaries', () {
-      final writer = ipc.newFile(schema)
-        ..writeBatch(batch(_dict([0], ['p']), _dict([0], ['x'])));
+      final writer = ipc.newFile(
+        schema,
+        options: ipc.IpcWriteOptions(emitDictionaryDeltas: true),
+      )..writeBatch(batch(_dict([0], ['p']), _dict([0], ['x'])));
       expect(
         () =>
             writer.writeBatch(batch(_dict([0], ['q']), _dict([1], ['x', 'y']))),
-        throwsUnsupportedError,
+        throwsA(isA<ArrowInvalid>()),
       );
       writer.writeBatch(batch(_dict([0], ['p']), _dict([1], ['x', 'y'])));
       final table = ipc.openFile(writer.close()).readAll();
@@ -299,14 +301,20 @@ void main() {
 
     test('writeTable is all-or-nothing', () {
       final first = batch(_dict([0], ['p']), _dict([0], ['x']));
-      final writer = ipc.newFile(schema)..writeBatch(first);
+      final writer = ipc.newFile(
+        schema,
+        options: ipc.IpcWriteOptions(emitDictionaryDeltas: true),
+      )..writeBatch(first);
       final table = Table.fromBatches([
         batch(_dict([0], ['p']), _dict([1], ['x', 'y'])),
         batch(_dict([0], ['q']), _dict([0], ['x'])),
       ]);
-      expect(() => writer.writeTable(table), throwsUnsupportedError);
-      expect(() => writer.write(table), throwsUnsupportedError);
-      final expected = (ipc.newFile(schema)..writeBatch(first)).close();
+      expect(() => writer.writeTable(table), throwsA(isA<ArrowInvalid>()));
+      expect(() => writer.write(table), throwsA(isA<ArrowInvalid>()));
+      final expected = (ipc.newFile(
+        schema,
+        options: ipc.IpcWriteOptions(emitDictionaryDeltas: true),
+      )..writeBatch(first)).close();
       expect(writer.close(), expected);
     });
   });
@@ -327,15 +335,16 @@ void main() {
   });
 
   // PyArrow 26 reads these as [{a: 1, s: x}, {a: None, s: None}, ...].
-  test('metadata V4 input is unsupported, not malformed', () {
-    expect(
-      () => ipc.openStream(base64Decode(_v4Stream)).readAll(),
-      throwsUnsupportedError,
-    );
-    expect(
-      () => ipc.openFile(base64Decode(_v4File)).readAll(),
-      throwsUnsupportedError,
-    );
+  test('metadata V4 input is read', () {
+    for (final table in [
+      ipc.openStream(base64Decode(_v4Stream)).readAll(),
+      ipc.openFile(base64Decode(_v4File)).readAll(),
+    ]) {
+      expect(table.toDartList().take(2), [
+        {'a': 1, 's': 'x'},
+        {'a': null, 's': null},
+      ]);
+    }
   });
 
   // The PyArrow 26 fixtures hold 3 rows and 6 values.

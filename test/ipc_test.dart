@@ -4,14 +4,16 @@ import 'package:dartarrow/arrow.dart';
 import 'package:dartarrow/ipc.dart' as ipc;
 import 'package:test/test.dart';
 
+final _deltas = ipc.IpcWriteOptions(emitDictionaryDeltas: true);
+
 Uint8List _stream(Schema schema, List<RecordBatch> batches) {
-  final writer = ipc.newStream(schema);
+  final writer = ipc.newStream(schema, options: _deltas);
   batches.forEach(writer.writeBatch);
   return writer.close();
 }
 
 Uint8List _file(Schema schema, List<RecordBatch> batches) {
-  final writer = ipc.newFile(schema);
+  final writer = ipc.newFile(schema, options: _deltas);
   batches.forEach(writer.writeBatch);
   return writer.close();
 }
@@ -514,7 +516,7 @@ void main() {
       final batches = [batch('a'), batch('b')];
       final read = _readStream(_stream(schema, batches));
       expect(read[1].columns.single.dictionary!.toDartList(), ['b']);
-      expect(() => _file(schema, batches), throwsUnsupportedError);
+      expect(() => _file(schema, batches), throwsA(isA<ArrowInvalid>()));
     });
 
     test('nested dictionaries roundtrip through file and stream', () {

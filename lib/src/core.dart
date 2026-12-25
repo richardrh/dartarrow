@@ -1,8 +1,9 @@
 library;
 
+import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
-import 'dart:io' show File, RandomAccessFile;
+import 'dart:io' show File, FileMode, IOSink, RandomAccessFile;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -28,11 +29,14 @@ part 'extension.dart';
 part 'factories.dart';
 part 'format.dart';
 part 'host_data.dart';
+part 'feather.dart';
 part 'ipc.dart';
+part 'ipc_api.dart';
 part 'ipc_body.dart';
 part 'ipc_compression.dart';
 part 'ipc_flatbuffers.dart';
 part 'ipc_message.dart';
+part 'ipc_options.dart';
 part 'ipc_schema.dart';
 part 'join.dart';
 part 'kernels.dart';

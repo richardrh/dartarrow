@@ -12,7 +12,8 @@ pools) and Substrait/Acero and Flight are out of scope.
 | --- | --- | --- |
 | `pyarrow` core: types, `Field`, `Schema`, `Array`, `Scalar`, `ChunkedArray`, `RecordBatch`, `Table`, `Buffer`, `Codec` | `package:dartarrow/arrow.dart` | Milestone 1: done |
 | `pyarrow.types` | `package:dartarrow/types.dart` | Done |
-| `pyarrow.ipc` | `package:dartarrow/ipc.dart` | Streams and files over bytes; write compression, options, footer metadata, `read_schema`/`serialize`, message readers, Feather: milestone 2 |
+| `pyarrow.ipc` | `package:dartarrow/ipc.dart` | Done, except tensors |
+| `pyarrow.feather` | `package:dartarrow/feather.dart` | Done, except writing V1 |
 | `pyarrow.compute` | `package:dartarrow/compute.dart` | Arithmetic, comparisons, boolean logic, null tests, aggregates, `call_function`, `Table.group_by`, `Table.join` and `Table.join_asof`: done. String, temporal, rounding, math, set membership and conditional functions, and expressions: milestone 3. The array/table methods backed by compute (`take`, `filter`, `sort`, `sort_by`, `unique`, `value_counts`, `dictionary_encode`, `fill_null`, `drop_null`, `index`) already exist |
 | `pyarrow.parquet` | `package:dartarrow/parquet.dart` | `read_table`, `ParquetFile`, `read_schema`, `read_metadata`: done. Writing: milestone 4 |
 | `pyarrow.csv`, `pyarrow.json` | — | Milestone 4 |
@@ -141,11 +142,15 @@ expressed in Dart, dartarrow does something else:
   clamped. Compressed bytes differ from PyArrow's but decompress in both.
 - **Metadata.** `ByteMetadata` also accepts `String` keys in `[]`,
   `containsKey` and `containsValue`, looking them up by their UTF-8 bytes.
-- **IPC** (until milestone 2): only metadata version V5 is read; footer and
-  message custom metadata are neither exposed nor writable; flatbuffer
-  verification is less strict than PyArrow's; default `IpcLimits` reject
-  data beyond 2 GiB per message, or 2^29 values or 2 GiB decompressed per
-  read, which PyArrow accepts: pass larger `limits:`.
+- **IPC.** Truncated input is a `FormatException`, where PyArrow raises
+  `ArrowInvalid`, or `EOFError` for an empty message. Big-endian data is
+  always swapped: `ensureNativeEndian: false` raises. `readRecordBatch`
+  cannot read dictionary columns. `getRecordBatchSize` differs by a few bytes
+  because the metadata is laid out differently. `readStreamAsync` has no
+  counterpart in PyArrow. `feather.readTable(columns: [2, 0])` works, where
+  PyArrow 26 raises `IndexError`. The default `IpcLimits` reject more than
+  2 GiB per message, or 2^29 values or 2 GiB decompressed per read, which
+  PyArrow accepts: pass larger `limits:`.
 - **Predicates.** `types.isIntegerValue(true)` is false: a Dart `bool` is
   not an `int` as a Python `bool` is.
 
@@ -159,7 +164,9 @@ expectations. CI regenerates every fixture and fails on any change.
 | --- | --- | --- |
 | `generate_fixtures.py` → `dart_probe.dart --require-full` | 300 | Physical layouts of every type family, slices, foreign buffers |
 | `generate_api_fixtures.py` → `api_probe.dart` | 219 | Construction, inference, scalars, schemas, tables, metadata |
-| `arrow_ipc_interop.py` | 90 + 90 | Dart reads every PyArrow IPC file; PyArrow reads every Dart-written file |
+| `oracle_ipcfull.py` | 141 | IPC options, versions, dictionaries, metadata, messages, big-endian files, Feather and argument errors |
+| `arrow_ipc_interop.py` | 90 + 544 | Dart reads every PyArrow IPC file; PyArrow reads every Dart-written file, in each compression, version and framing |
+| `c_data_interop.py` | 65 (live) | PyArrow in the same process exchanges structs both ways |
 | `oracle_types.py` | 2,335 | Printing of every type and object, introspection, predicates, extension types |
 | `oracle_semantics.py` | 6,339 | Host coercion matrix, inference, full cast matrix, time zones, error classes |
 | `oracle_tabular.py` | 1,961 | Column editing, concat/unify promote options, `nbytes`, buffers, codecs |
