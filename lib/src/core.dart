@@ -9,6 +9,7 @@ import 'package:libcompress/libcompress.dart' as libcompress;
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
+part 'aggregate.dart';
 part 'array.dart';
 part 'array_extended.dart';
 part 'batch.dart';
@@ -17,6 +18,7 @@ part 'byte_size.dart';
 part 'chunked_array.dart';
 part 'diff.dart';
 part 'codec.dart';
+part 'compute.dart';
 part 'compression_codec.dart';
 part 'conversion.dart';
 part 'extension.dart';

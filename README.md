@@ -7,7 +7,8 @@ If you know `pyarrow`, the core will feel familiar: `pa.array`, `pa.schema`,
 behaviour is checked against PyArrow 26 itself. No native library; the only
 runtime dependencies are pure Dart compression and time zone packages.
 
-It covers PyArrow's core module, `pyarrow.types` and Arrow IPC. Compute,
+It covers PyArrow's core module, `pyarrow.types`, Arrow IPC and the most used
+part of `pyarrow.compute`, including `group_by`. The rest of compute,
 file formats and datasets are on the way: see [Scope](#scope).
 
 [Guide](https://richardrh.github.io/dartarrow/) ·
@@ -43,6 +44,17 @@ void main() {
 }
 ```
 
+Compute functions and grouping:
+
+```dart
+import 'package:dartarrow/compute.dart' as pc;
+
+final orders = pa.table({'city': ['Oslo', 'Rome', 'Oslo'], 'price': [10, 4, 7]});
+pc.sum(orders.column('price')).asDart();                       // 21
+orders.filter(pc.greater(orders.column('price'), 5));          // 2 rows
+orders.groupBy('city').aggregate([('price', 'sum')]);          // Oslo 17, Rome 4
+```
+
 More in [`example/`](example/).
 
 ## Features
@@ -52,12 +64,13 @@ More in [`example/`](example/).
 | Types | All standard Arrow logical types: primitives, decimals 32–256, UTF-8/binary (incl. views), temporal, intervals, lists, structs, maps, unions, run-end, dictionaries, extensions (user-defined, registered, plus `uuid`, `json`, `bool8`, `opaque`) |
 | Objects | `Array`, `Scalar`, `Schema`, `Field`, `RecordBatch`, `ChunkedArray`, `Table`, `Buffer`, `Codec`, printed exactly as PyArrow prints them |
 | Operations | `cast` (PyArrow's full cast table, IANA time zones), `take`, `filter`, `sort`/`sortBy`, `unique`, `valueCounts`, `dictionaryEncode`, `fillNull`, `dropNull`, `index`, column editing, `concatTables`, `unifySchemas`, `flatten` |
+| Compute | Arithmetic (wrapping and checked), comparisons, boolean and Kleene logic, null tests, 14 aggregates, and `Table.groupBy(...).aggregate(...)` with 18 functions, with Arrow's type promotion |
 | IPC | Arrow IPC V5 streams and files over in-memory bytes, zero-copy reads, LZ4_FRAME and ZSTD decompression; writes are uncompressed |
 | Compression | `compress`/`decompress` with lz4, lz4_raw, zstd, snappy and gzip |
 | C ABI | `CArrowSchema`, `CArrowArray`, `CArrowArrayStream` struct layouts via `dart:ffi` (`arrow_c.dart`) |
 | Platforms | Dart VM and native (AOT) on Linux, macOS, Windows, Android and iOS; the web is not supported |
 
-Verified against PyArrow 26.0.0 fixtures (about 12,000 cases), including
+Verified against PyArrow 26.0.0 fixtures (about 15,000 cases), including
 IPC interop in both directions.
 
 ## Scope
@@ -67,8 +80,8 @@ Not here yet, in planned order:
 1. IPC completeness: write compression and options, footer and message
    metadata, `read_schema`/`serialize`, message readers, streaming from files
    and sockets, Feather.
-2. `pyarrow.compute`: the function registry, expressions, aggregation,
-   `group_by` and joins.
+2. The rest of `pyarrow.compute`: string, temporal, rounding, math, set
+   membership and conditional functions, expressions and joins.
 3. CSV, line-delimited JSON and Parquet.
 4. Filesystems, datasets and ORC.
 5. C Data Interface import/export (`arrow_c.dart` only declares the structs).

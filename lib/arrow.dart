@@ -6,9 +6,10 @@
 /// `package:dartarrow/types.dart` (`pyarrow.types`) and Arrow IPC streams
 /// and files in `package:dartarrow/ipc.dart` (`pyarrow.ipc`). Array and
 /// table methods that PyArrow backs with compute (`take`, `filter`, `sort`,
-/// `unique`, `fillNull`, ...) are here; the `pyarrow.compute` function
-/// module is not yet. `int128` and `uint128` are binding extensions rather
-/// than Apache Arrow integer types and have no IPC encoding.
+/// `unique`, `fillNull`, `groupBy`, ...) are here; compute functions are in
+/// `package:dartarrow/compute.dart` (`pyarrow.compute`). `int128` and
+/// `uint128` are binding extensions rather than Apache Arrow integer types
+/// and have no IPC encoding.
 library dartarrow;
 
 export 'src/core.dart'
@@ -45,6 +46,7 @@ export 'src/core.dart'
         field,
         schema,
         Table,
+        TableGroupBy,
         table,
         DataType,
         TimeUnit,

@@ -13,7 +13,7 @@ pools) and Substrait/Acero and Flight are out of scope.
 | `pyarrow` core: types, `Field`, `Schema`, `Array`, `Scalar`, `ChunkedArray`, `RecordBatch`, `Table`, `Buffer`, `Codec` | `package:dartarrow/arrow.dart` | Milestone 1: done |
 | `pyarrow.types` | `package:dartarrow/types.dart` | Done |
 | `pyarrow.ipc` | `package:dartarrow/ipc.dart` | Streams and files over bytes; write compression, options, footer metadata, `read_schema`/`serialize`, message readers, Feather: milestone 2 |
-| `pyarrow.compute` | — | Milestone 3. The array/table methods backed by compute (`take`, `filter`, `sort`, `sort_by`, `unique`, `value_counts`, `dictionary_encode`, `fill_null`, `drop_null`, `index`) already exist |
+| `pyarrow.compute` | `package:dartarrow/compute.dart` | Arithmetic, comparisons, boolean logic, null tests, aggregates, `call_function` and `Table.group_by`: done. String, temporal, rounding, math, set membership and conditional functions, expressions and joins: milestone 3. The array/table methods backed by compute (`take`, `filter`, `sort`, `sort_by`, `unique`, `value_counts`, `dictionary_encode`, `fill_null`, `drop_null`, `index`) already exist |
 | `pyarrow.csv`, `pyarrow.json`, `pyarrow.parquet` | — | Milestone 4 |
 | `pyarrow.fs`, `pyarrow.dataset`, `pyarrow.orc` | — | Milestone 5 |
 | C Data Interface import/export | `arrow_c.dart` declares the structs only | Milestone 6 |
@@ -94,6 +94,12 @@ expressed in Dart, dartarrow does something else:
   `Codec('lz4_raw').compressionLevel` is the real level (PyArrow: INT_MIN);
   `RecordBatch.fromStructArray` applies parent nulls to union and run-end
   encoded children (PyArrow aborts or ignores them).
+- **Compute.** `and_`/`or_` are `and`/`or`. Groups are numbered strictly by
+  first occurrence; PyArrow's hash table sometimes numbers them slightly
+  differently. A time of day plus or minus a duration ignores null slots;
+  PyArrow range-checks the arbitrary bytes beneath them. `variance` and
+  `stddev` can differ in the last digits. `groupBy` has no `use_threads`:
+  it is always single-threaded, so `first` and `last` always work.
 - **Float to decimal** rounds the exact binary value; PyArrow's result can
   differ in the last digits of very large unscaled values (seen from about 1e28 up).
 - **Unspecified results.** Unsafe out-of-range float to integer casts wrap
@@ -133,6 +139,7 @@ expectations. CI regenerates every fixture and fails on any change.
 | `oracle_semantics.py` | 6,339 | Host coercion matrix, inference, full cast matrix, time zones, error classes |
 | `oracle_tabular.py` | 1,961 | Column editing, concat/unify promote options, `nbytes`, buffers, codecs |
 | `oracle_arrayops.py` | 659 | Array/ChunkedArray selection, sorting, hashing, accessors, `from_arrays` |
+| `oracle_compute.py` | 3,238 values and 15,744 type combinations | Arithmetic, comparisons, logic, aggregates and `group_by`, with the result type of every function for every input type |
 | `oracle_selection.py` | 147 | Table/RecordBatch `take`, `filter`, `sortBy`, `dropNull` |
 
 Error classes come from `tool/conformance/arrow_errors.py` (Python side) and
