@@ -26,7 +26,7 @@ void main() {
     expect(table.column(0).toDartList(), [7]);
     expect(fileReader.readAll().numRows, 1);
     expect(fileReader.numRecordBatches, 1);
-    expect(() => fileReader.getBatch(1), throwsRangeError);
+    expect(() => fileReader.getBatch(1), throwsArgumentError);
   });
 
   test('every public IPC limit retains its configured value', () {
