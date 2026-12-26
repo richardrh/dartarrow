@@ -1098,6 +1098,122 @@ def verify_file(expectation: dict[str, Any], data: bytes, fmt: str, strict_batch
     return out
 
 
+VARIANTS = ("lz4", "zstd", "v4", "legacy", "deltas")
+
+
+def _messages(data: bytes, fmt: str) -> list[ipc.Message]:
+    body = data[8:] if fmt == "file" else data
+    return list(ipc.MessageReader.open_stream(pa.py_buffer(body)))
+
+
+def check_variant(variant: str, data: bytes, fmt: str) -> list[str]:
+    """Checks that a variant used the writer option it was made with."""
+    try:
+        messages = _messages(data, fmt)
+    except Exception as e:  # noqa: BLE001 - report any reader failure
+        return [f"MessageReader failed: {type(e).__name__}: {e}"]
+    versions = {m.metadata_version for m in messages}
+    want = ipc.MetadataVersion.V4 if variant == "v4" else ipc.MetadataVersion.V5
+    if versions != {want}:
+        return [f"metadata versions {sorted(v.name for v in versions)}, expected {want.name}"]
+    marker = data[8 if fmt == "file" else 0:][:4] == b"\xff\xff\xff\xff"
+    if marker == (variant == "legacy"):
+        return ["legacy framing" if marker is False else "continuation marker in legacy stream"]
+    if variant in ("lz4", "zstd"):
+        batches = [m for m in messages if m.type == "record batch" and m.body.size > 0]
+        if batches and not any(_compressed(m) for m in batches):
+            return ["no record batch body is compressed"]
+    return []
+
+
+def _compressed(message: ipc.Message) -> bool:
+    """Whether the body starts with a compressed buffer's int64 length
+    prefix: -1 (stored raw) or a plausible uncompressed size."""
+    raw = message.body.to_pybytes()
+    return len(raw) >= 8 and (int.from_bytes(raw[:8], "little", signed=True) == -1
+                              or 0 < int.from_bytes(raw[:8], "little", signed=True) < 1 << 31)
+
+
+def verify_feather(expectation: dict[str, Any], path: Path) -> list[str]:
+    import pyarrow.feather as feather
+
+    try:
+        table = feather.read_table(str(path))
+        table.validate(full=True)
+        got = summarize(table.to_batches(), table.schema)
+    except Exception as e:  # noqa: BLE001 - report any reader failure
+        return [f"PyArrow failed to read Feather: {type(e).__name__}: {e}"]
+    exp = json.loads(json.dumps({k: expectation[k] for k in ("schema", "num_rows", "columns")}))
+    for col in exp["columns"] + got["columns"]:
+        col.pop("dictionary", None)
+    out: list[str] = []
+    _diff("", exp, {k: got[k] for k in exp}, out)
+    return out
+
+
+# Expectations of the files the Dart writer puts in extras/.
+def verify_extras(extras: Path) -> dict[str, list[str]]:
+    results: dict[str, list[str]] = {}
+
+    def check(rel: str, fn: Callable[[], list[str]]) -> None:
+        try:
+            results[rel] = fn()
+        except Exception as e:  # noqa: BLE001 - report any reader failure
+            results[rel] = [f"{type(e).__name__}: {e}"]
+
+    rows = [{"a": 1, "s": "x"}, {"a": None, "s": "y"}, {"a": 3, "s": None}]
+
+    def metadata_file() -> list[str]:
+        r = ipc.open_file(str(extras / "metadata.arrow"))
+        out = []
+        if r.metadata != {b"footer": b"value", b"empty": b""}:
+            out.append(f"footer metadata {r.metadata}")
+        if r.schema.metadata != {b"schema": b"meta"}:
+            out.append(f"schema metadata {r.schema.metadata}")
+        items = [r.get_batch_with_custom_metadata(i) for i in range(r.num_record_batches)]
+        custom = [None if not i.custom_metadata else dict(i.custom_metadata) for i in items]
+        if custom != [{b"batch": b"0"}, None, {b"batch": b"2", b"k": b"v"}]:
+            out.append(f"custom metadata {custom}")
+        values = [i.batch.to_pylist() for i in items]
+        if values != [rows, rows[1:], rows]:
+            out.append(f"values {values}")
+        return out
+
+    def metadata_stream() -> list[str]:
+        r = ipc.open_stream(str(extras / "metadata.arrows"))
+        item = r.read_next_batch_with_custom_metadata()
+        out = []
+        if dict(item.custom_metadata or {}) != {b"batch": b"0"}:
+            out.append(f"custom metadata {item.custom_metadata}")
+        if item.batch.to_pylist() != rows:
+            out.append(f"values {item.batch.to_pylist()}")
+        return out
+
+    def deltas(fmt: str) -> list[str]:
+        path = str(extras / f"deltas.{'arrow' if fmt == 'file' else 'arrows'}")
+        r = ipc.open_file(path) if fmt == "file" else ipc.open_stream(path)
+        batches = [r.get_batch(i) for i in range(r.num_record_batches)] if fmt == "file" else list(r)
+        for b in batches:
+            b.validate(full=True)
+        values = [b.column(0).to_pylist() for b in batches]
+        want = [["a", "b"], ["c", "a"], ["d"], ["z", "z"]][: len(batches)]
+        want_stats = [9, 4, 4, 2, 1] if fmt == "stream" else [7, 3, 3, 2, 0]
+        got_stats = [r.stats.num_messages, r.stats.num_record_batches, r.stats.num_dictionary_batches,
+                     r.stats.num_dictionary_deltas, r.stats.num_replaced_dictionaries]
+        out = []
+        if values != want or len(batches) != (4 if fmt == "stream" else 3):
+            out.append(f"values {values}")
+        if got_stats != want_stats:
+            out.append(f"stats {got_stats} expected {want_stats}")
+        return out
+
+    check("extras/metadata.arrow", metadata_file)
+    check("extras/metadata.arrows", metadata_stream)
+    check("extras/deltas.arrows", lambda: deltas("stream"))
+    check("extras/deltas.arrow", lambda: deltas("file"))
+    return results
+
+
 def verify(
     fixtures_dir: Path,
     output_dir: Path,
@@ -1122,6 +1238,33 @@ def verify(
                     results["missing"].append(rel)
                 continue
             problems = verify_file(expectation, path.read_bytes(), fmt, strict_batches)
+            if problems:
+                results["failed"][rel] = problems
+            else:
+                results["passed"].append(rel)
+            # Variants written with writer options, when the writer made them.
+            for variant in VARIANTS:
+                vrel = f"{entry['family']}/{entry['name']}.{variant}{FORMATS[fmt]}"
+                known.add(vrel)
+                vpath = output_dir / vrel
+                if vpath.exists():
+                    data = vpath.read_bytes()
+                    problems = verify_file(expectation, data, fmt, strict_batches)
+                    problems += check_variant(variant, data, fmt)
+                    if problems:
+                        results["failed"][vrel] = problems
+                    else:
+                        results["passed"].append(vrel)
+            frel = f"{entry['family']}/{entry['name']}.feather"
+            if fmt == "file" and (output_dir / frel).exists():
+                problems = verify_feather(expectation, output_dir / frel)
+                if problems:
+                    results["failed"][frel] = problems
+                else:
+                    results["passed"].append(frel)
+    if (output_dir / "extras").exists():
+        for rel, problems in verify_extras(output_dir / "extras").items():
+            known.add(rel)
             if problems:
                 results["failed"][rel] = problems
             else:

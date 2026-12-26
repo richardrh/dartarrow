@@ -149,6 +149,19 @@ final class ChunkedArray {
   List<Object?> toDartList() => [
     for (final chunk in chunks) ...chunk.toDartList(),
   ];
+
+  /// The values of all chunks as one typed list; see [Array.toTypedList].
+  /// Several chunks need a copy, so [zeroCopyOnly] is false by default, as in
+  /// PyArrow.
+  TypedDataList<num> toTypedList({bool zeroCopyOnly = false}) {
+    if (zeroCopyOnly && numChunks != 1) {
+      throw ArrowInvalid(
+        'Needed to copy $numChunks chunks, but zeroCopyOnly was true',
+      );
+    }
+    return combineChunks().toTypedList(zeroCopyOnly: zeroCopyOnly);
+  }
+
   Array combineChunks() =>
       chunks.isEmpty ? array(const [], type: type) : concatArrays(chunks);
 

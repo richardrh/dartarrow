@@ -84,6 +84,7 @@ final Map<String, _ComputeFunction> _functions = {
       nanIsNull: options is NullOptions && options.nanIsNull,
     ),
   )(args, null),
+  ..._temporalFunctions,
   for (final name in _scalarAggregates)
     name: (args, options) {
       _checkArity(name, args, 1);
