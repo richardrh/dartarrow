@@ -103,6 +103,8 @@ jobs:
         run: |
           dart run tool/conformance/arrow_ipc_interop.dart --out build/arrow_ipc_dart
           python tool/conformance/arrow_ipc_interop.py verify --output build/arrow_ipc_dart
+      - name: Exchange data with PyArrow through the C Data Interface
+        run: PYTHON=python dart run tool/conformance/c_data_interop.dart
       - name: Require every physical fixture family
         run: |
           mkdir -p build
