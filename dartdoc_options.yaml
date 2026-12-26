@@ -3,6 +3,8 @@ dartdoc:
     - dartarrow
     - dartarrow_c
     - dartarrow_compute
+    - dartarrow_feather
     - dartarrow_ipc
     - dartarrow_json
+    - dartarrow_parquet
     - dartarrow_types

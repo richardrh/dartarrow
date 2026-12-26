@@ -18,9 +18,12 @@ final class _IpcField {
 
 /// Decoded or encodable schema plus its per-field IPC descriptors.
 final class _IpcSchema {
-  const _IpcSchema(this.schema, this.fields);
+  const _IpcSchema(this.schema, this.fields, {this.bigEndian = false});
   final Schema schema;
   final List<_IpcField> fields;
+
+  /// Whether the buffers of this schema's messages are big-endian.
+  final bool bigEndian;
 }
 
 /// [type] with extension and dictionary wrappers removed.
@@ -313,8 +316,9 @@ bool _ipcIsKey(Uint8List key, String name) {
 }
 
 _IpcSchema _ipcReadSchema(_FbTableView table, IpcLimits limits) {
-  if (table.i16(0, 0) != 0) {
-    throw UnsupportedError('Big-endian Arrow IPC is unsupported');
+  final endianness = table.i16(0, 0);
+  if (endianness != 0 && endianness != 1) {
+    throw FormatException('Invalid IPC endianness $endianness');
   }
   var count = 0;
   final dictionaries = <int, DictionaryType>{};
@@ -407,6 +411,7 @@ _IpcSchema _ipcReadSchema(_FbTableView table, IpcLimits limits) {
       for (final item in fields) item.field,
     ], metadata: _ipcMetadataMap(_ipcReadMetadata(table, 2))),
     fields,
+    bigEndian: endianness == 1,
   );
 }
 

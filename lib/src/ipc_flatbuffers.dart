@@ -352,7 +352,7 @@ final class _FbTableView {
   /// UTF-8 string field [id]; invalid UTF-8 is a [FormatException].
   String? string(int id) {
     final value = bytes(id);
-    return value == null ? null : utf8.decode(value);
+    return value == null ? null : _utf8Text(value);
   }
 
   Iterable<_FbTableView> tables(int id) sync* {
