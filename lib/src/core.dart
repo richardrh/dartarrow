@@ -2,6 +2,7 @@ library;
 
 import 'dart:collection';
 import 'dart:convert';
+import 'dart:io' show File, RandomAccessFile;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -24,6 +25,7 @@ part 'conversion.dart';
 part 'extension.dart';
 part 'factories.dart';
 part 'format.dart';
+part 'host_data.dart';
 part 'ipc.dart';
 part 'ipc_body.dart';
 part 'ipc_compression.dart';
@@ -33,6 +35,10 @@ part 'ipc_schema.dart';
 part 'kernels.dart';
 part 'error.dart';
 part 'metadata.dart';
+part 'parquet_encoding.dart';
+part 'parquet_format.dart';
+part 'parquet_reader.dart';
+part 'parquet_schema.dart';
 part 'selection.dart';
 part 'scalar.dart';
 part 'schema.dart';
