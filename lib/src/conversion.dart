@@ -348,6 +348,8 @@ Array _castArray(Array source, DataType target, {bool safe = true}) {
     if (target is NullType) {
       return Array._(target, source.length, 0, const [], const [], null);
     }
+    final fast = _fastCast(source, target, safe);
+    if (fast != null) return fast;
     // Dictionary construction consumes decoded values, never physical indices.
     if (target is DictionaryType) {
       final decoded = <_Value?>[];
@@ -1134,14 +1136,19 @@ String _decimalText(BigInt unscaled, int scale) {
 /// Arrow's float-to-string cast: double-conversion shortest round-trip
 /// digits (as float32 for float32 values, as float64 otherwise), fixed
 /// notation for decimal exponents in (-6, 10], else `d.ddde±x`.
-String _formatFloat(_FloatingValue raw) {
-  final value = _floating(raw);
+String _formatFloat(_FloatingValue raw) => _formatDouble(
+  _floating(raw),
+  float32Bits: raw.bitWidth == 32 ? raw.bits.toInt() : null,
+);
+
+/// [_formatFloat] of [value]; [float32Bits] is set for a float32 value.
+String _formatDouble(double value, {int? float32Bits}) {
   if (value.isNaN) return 'nan';
   final sign = value.isNegative ? '-' : '';
   if (value.isInfinite) return '${sign}inf';
   if (value == 0) return '${sign}0';
-  final (digits, point) = raw.bitWidth == 32
-      ? _shortestFloat32(raw.bits.toInt())
+  final (digits, point) = float32Bits != null
+      ? _shortestFloat32(float32Bits)
       : _shortestDigits(value.abs());
   String body;
   if (point > -6 && point <= 10) {
@@ -1169,12 +1176,19 @@ String _formatFloat(_FloatingValue raw) {
   final mantissa = e < 0 ? text : text.substring(0, e);
   final exponent = e < 0 ? 0 : int.parse(text.substring(e + 1));
   final dot = mantissa.indexOf('.');
-  var digits = mantissa.replaceFirst('.', '');
-  var point = (dot < 0 ? mantissa.length : dot) + exponent;
-  final leading = digits.length - digits.replaceFirst(RegExp('^0+'), '').length;
-  digits = digits.substring(leading);
-  point -= leading;
-  return (digits.replaceFirst(RegExp(r'0+$'), ''), point);
+  final digits = dot < 0
+      ? mantissa
+      : mantissa.substring(0, dot) + mantissa.substring(dot + 1);
+  var first = 0;
+  while (first < digits.length && digits.codeUnitAt(first) == 0x30) {
+    first++;
+  }
+  var last = digits.length;
+  while (last > first && digits.codeUnitAt(last - 1) == 0x30) {
+    last--;
+  }
+  final point = (dot < 0 ? mantissa.length : dot) + exponent - first;
+  return (digits.substring(first, last), point);
 }
 
 /// Shortest decimal digits that round-trip to the float32 with [bits]
