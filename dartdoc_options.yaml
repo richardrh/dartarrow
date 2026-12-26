@@ -5,4 +5,5 @@ dartdoc:
     - dartarrow_compute
     - dartarrow_ipc
     - dartarrow_json
+    - dartarrow_parquet
     - dartarrow_types

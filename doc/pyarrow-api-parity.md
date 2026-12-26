@@ -13,8 +13,9 @@ pools) and Substrait/Acero and Flight are out of scope.
 | `pyarrow` core: types, `Field`, `Schema`, `Array`, `Scalar`, `ChunkedArray`, `RecordBatch`, `Table`, `Buffer`, `Codec` | `package:dartarrow/arrow.dart` | Milestone 1: done |
 | `pyarrow.types` | `package:dartarrow/types.dart` | Done |
 | `pyarrow.ipc` | `package:dartarrow/ipc.dart` | Streams and files over bytes; write compression, options, footer metadata, `read_schema`/`serialize`, message readers, Feather: milestone 2 |
-| `pyarrow.compute` | `package:dartarrow/compute.dart` | Arithmetic, comparisons, boolean logic, null tests, aggregates, `call_function` and `Table.group_by`: done. String, temporal, rounding, math, set membership and conditional functions, expressions and joins: milestone 3. The array/table methods backed by compute (`take`, `filter`, `sort`, `sort_by`, `unique`, `value_counts`, `dictionary_encode`, `fill_null`, `drop_null`, `index`) already exist |
-| `pyarrow.csv`, `pyarrow.json`, `pyarrow.parquet` | — | Milestone 4 |
+| `pyarrow.compute` | `package:dartarrow/compute.dart` | Arithmetic, comparisons, boolean logic, null tests, aggregates, `call_function`, `Table.group_by`, `Table.join` and `Table.join_asof`: done. String, temporal, rounding, math, set membership and conditional functions, and expressions: milestone 3. The array/table methods backed by compute (`take`, `filter`, `sort`, `sort_by`, `unique`, `value_counts`, `dictionary_encode`, `fill_null`, `drop_null`, `index`) already exist |
+| `pyarrow.parquet` | `package:dartarrow/parquet.dart` | `read_table`, `ParquetFile`, `read_schema`, `read_metadata`: done. Writing: milestone 4 |
+| `pyarrow.csv`, `pyarrow.json` | — | Milestone 4 |
 | `pyarrow.fs`, `pyarrow.dataset`, `pyarrow.orc` | — | Milestone 5 |
 | C Data Interface import/export | `arrow_c.dart` declares the structs only | Milestone 6 |
 
@@ -100,6 +101,26 @@ expressed in Dart, dartarrow does something else:
   PyArrow range-checks the arbitrary bytes beneath them. `variance` and
   `stddev` can differ in the last digits. `groupBy` has no `use_threads`:
   it is always single-threaded, so `first` and `last` always work.
+- **NumPy.** `to_numpy` is `toTypedList`, which returns a Dart typed list.
+  Temporal arrays with nulls, which NumPy shows as NaT, raise `ArrowInvalid`;
+  strings, decimals and nested types raise `ArrowTypeError`. `ArrayBuilder`
+  and `RecordBatchBuilder` have no PyArrow counterpart beyond
+  `StringBuilder`.
+- **Joins.** Rows come in left row order, each with its matches in right row
+  order, then unmatched right rows; PyArrow's order is unspecified. Payload
+  columns may be of any type, where PyArrow refuses nested ones. There is no
+  `filter_expression` or `use_threads`, and keys are names, not indices.
+  `joinAsof` checks the order of every row, where PyArrow can miss the last
+  one, and a null `by` key matches only null.
+- **Parquet.** Reading is single-threaded and synchronous, from a path or
+  bytes. `readTable` gives one chunk per row group and reads one file, not a
+  directory. `filters` do not use statistics to skip row groups, and may also
+  name struct fields (`'point.x'`). Column statistics, page checksums, page
+  indexes and Bloom filters are ignored. Brotli, LZO, ALP, encryption and
+  12-byte timestamps raise `ArrowNotImplementedError`. Data pages without
+  values are skipped, as the format requires; PyArrow 26 stops at them and
+  drops the rows that follow. Dictionaries nested in other types are read
+  from files of several row groups, which PyArrow rejects.
 - **Float to decimal** rounds the exact binary value; PyArrow's result can
   differ in the last digits of very large unscaled values (seen from about 1e28 up).
 - **Unspecified results.** Unsafe out-of-range float to integer casts wrap
@@ -118,9 +139,8 @@ expressed in Dart, dartarrow does something else:
 - **IPC** (until milestone 2): only metadata version V5 is read; footer and
   message custom metadata are neither exposed nor writable; flatbuffer
   verification is less strict than PyArrow's; default `IpcLimits` reject
-  valid data PyArrow reads (more than 1,048,576 rows per batch, 4,194,304
-  values or 256 MiB decompressed per read, 64 MiB of `string_view`/
-  `binary_view` data): pass larger `limits:` for trusted input.
+  data beyond 2 GiB per message, or 2^29 values or 2 GiB decompressed per
+  read, which PyArrow accepts: pass larger `limits:`.
 - **Predicates.** `types.isIntegerValue(true)` is false: a Dart `bool` is
   not an `int` as a Python `bool` is.
 
@@ -140,6 +160,8 @@ expectations. CI regenerates every fixture and fails on any change.
 | `oracle_tabular.py` | 1,961 | Column editing, concat/unify promote options, `nbytes`, buffers, codecs |
 | `oracle_arrayops.py` | 659 | Array/ChunkedArray selection, sorting, hashing, accessors, `from_arrays` |
 | `oracle_compute.py` | 3,238 values and 15,744 type combinations | Arithmetic, comparisons, logic, aggregates and `group_by`, with the result type of every function for every input type |
+| `oracle_join.py` | 1,033 | Join types over key and payload types, naming, errors and random tables, and as-of joins |
+| `oracle_parquet.py` | 830 | Parquet files over types, encodings, compression, page formats, random nesting, selection and filters, and files of other writers from Apache's parquet-testing |
 | `oracle_selection.py` | 147 | Table/RecordBatch `take`, `filter`, `sortBy`, `dropNull` |
 
 Error classes come from `tool/conformance/arrow_errors.py` (Python side) and
