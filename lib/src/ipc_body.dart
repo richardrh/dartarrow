@@ -116,8 +116,10 @@ final class _IpcBodyReader {
     this.codec,
     this.limits,
     this.budget,
-    this.dictionary,
-  );
+    this.dictionary, {
+    this.v4 = false,
+    this.swap = false,
+  });
 
   final Uint8List body;
   final List<_IpcNode> nodes;
@@ -131,6 +133,17 @@ final class _IpcBodyReader {
 
   /// Resolves an IPC dictionary id to the current dictionary snapshot.
   final Array Function(int id) dictionary;
+
+  /// Whether the message uses metadata V4, whose unions have a validity
+  /// buffer.
+  final bool v4;
+
+  /// Whether buffers are big-endian and must be byte-swapped.
+  final bool swap;
+
+  /// [bytes] with each [width]-byte value reversed when [swap] is set.
+  Uint8List swapped(Uint8List bytes, int width) =>
+      swap ? _ipcSwap(bytes, width) : bytes;
 
   int _node = 0;
   int _buffer = 0;
@@ -242,7 +255,7 @@ final class _IpcBodyReader {
   Buffer offsets(_IpcNode n, int width) {
     final bytes = buffer();
     if (n.length == 0 && bytes.isEmpty) return Buffer(Uint8List(width));
-    return Buffer(bytes);
+    return Buffer(swapped(bytes, width));
   }
 
   int variadicCount() {
@@ -305,7 +318,7 @@ Array _ipcReadArrayAt(_IpcBodyReader r, DataType type, _IpcField field) {
         throw const FormatException('Dictionary field lacks a dictionary id');
       }
       final validity = r.validity(n);
-      final indices = Buffer(r.buffer());
+      final indices = Buffer(r.swapped(r.buffer(), _ipcFixedWidth(storage)!));
       return Array.fromBuffers(
         type,
         n.length,
@@ -317,8 +330,13 @@ Array _ipcReadArrayAt(_IpcBodyReader r, DataType type, _IpcField field) {
       if (n.nullCount != 0) {
         throw const FormatException('Union cannot have a top-level null count');
       }
+      // Metadata V4 unions and run-end encoded arrays carry an (all-valid)
+      // validity buffer.
+      if (r.v4) r.buffer();
       final typeIds = Buffer(r.buffer());
-      final offsets = mode == UnionMode.dense ? Buffer(r.buffer()) : null;
+      final offsets = mode == UnionMode.dense
+          ? Buffer(r.swapped(r.buffer(), 4))
+          : null;
       return Array.fromBuffers(type, n.length, [
         null,
         typeIds,
@@ -330,6 +348,7 @@ Array _ipcReadArrayAt(_IpcBodyReader r, DataType type, _IpcField field) {
           'Run-end encoded parent null count must be zero',
         );
       }
+      if (r.v4) r.buffer();
       return Array.fromBuffers(type, n.length, const [
         null,
       ], children: readChildren([runEndsField, valuesField]));
@@ -342,7 +361,7 @@ Array _ipcReadArrayAt(_IpcBodyReader r, DataType type, _IpcField field) {
     case BooleanType():
       buffers = [validity, Buffer(r.buffer())];
     case Utf8Type() || BinaryType() when _ipcIsView(storage):
-      final viewBytes = r.buffer();
+      final viewBytes = r.swap ? _ipcSwapViews(r.buffer()) : r.buffer();
       r.chargeViews(viewBytes, validity, n.length);
       final views = Buffer(viewBytes);
       final count = r.variadicCount();
@@ -367,7 +386,11 @@ Array _ipcReadArrayAt(_IpcBodyReader r, DataType type, _IpcField field) {
       buffers = [validity, offsets, Buffer(r.buffer())];
     case ListType(valueField: final field, :final view):
       final offsets = r.offsets(n, _ipcOffsetWidth(storage));
-      buffers = [validity, offsets, if (view) Buffer(r.buffer())];
+      buffers = [
+        validity,
+        offsets,
+        if (view) Buffer(r.swapped(r.buffer(), _ipcOffsetWidth(storage))),
+      ];
       children = readChildren([field]);
     case MapType():
       buffers = [validity, r.offsets(n, 4)];
@@ -382,7 +405,11 @@ Array _ipcReadArrayAt(_IpcBodyReader r, DataType type, _IpcField field) {
       if (_ipcFixedWidth(storage) == null) {
         throw UnsupportedError('No standard Arrow IPC layout for $type');
       }
-      buffers = [validity, Buffer(r.buffer())];
+      final values = r.buffer();
+      buffers = [
+        validity,
+        Buffer(r.swap ? _ipcSwapFixed(values, storage) : values),
+      ];
   }
   return Array.fromBuffers(
     type,
@@ -396,6 +423,13 @@ Array _ipcReadArrayAt(_IpcBodyReader r, DataType type, _IpcField field) {
 // ----------------------------------------------------------------- writer --
 
 final class _IpcBodyWriter {
+  _IpcBodyWriter([this.codec, this.v4 = false]);
+
+  /// Compresses every non-empty buffer when set.
+  final Codec? codec;
+
+  /// Whether to write the metadata V4 layout (unions with validity).
+  final bool v4;
   final List<_IpcNode> nodes = [];
   final List<_IpcBufferRef> buffers = [];
   final List<int> variadicCounts = [];
@@ -409,6 +443,18 @@ final class _IpcBodyWriter {
 
   /// Appends [bytes] as the next buffer, padding the body to 8 bytes.
   void buffer(Uint8List bytes) {
+    final codec = this.codec;
+    if (codec != null && bytes.isNotEmpty) {
+      // A buffer that does not shrink is stored raw under length -1.
+      final compressed = codec.compress(bytes).bytes;
+      final smaller = compressed.length < bytes.length;
+      final payload = smaller ? compressed : bytes;
+      final framed = Uint8List(8 + payload.length)
+        ..setRange(8, 8 + payload.length, payload);
+      ByteData.sublistView(framed)
+          .setInt64(0, smaller ? bytes.length : -1, Endian.little);
+      bytes = framed;
+    }
     buffers.add(_IpcBufferRef(_length, bytes.length));
     _bytes.add(bytes);
     final padding = (-bytes.length) % 8;
@@ -558,6 +604,7 @@ void _ipcWriteArray(_IpcBodyWriter w, Array array) {
       return;
     case UnionType(:final mode):
       w.node(length, 0);
+      if (w.v4) w.buffer(Uint8List(0));
       w.buffer(_ipcSlice(buffers[1], offset, offset + length));
       if (mode == UnionMode.dense) {
         final (offsets, children) = _ipcTrimDenseUnion(array, type);
@@ -573,6 +620,7 @@ void _ipcWriteArray(_IpcBodyWriter w, Array array) {
       return;
     case RunEndEncodedType():
       w.node(length, 0);
+      if (w.v4) w.buffer(Uint8List(0));
       _ipcWriteRunEnds(w, array);
       return;
     default:
@@ -679,4 +727,58 @@ void _ipcWriteRunEnds(_IpcBodyWriter w, Array array) {
   w.buffer(Uint8List(0));
   w.buffer(out);
   _ipcWriteArray(w, values.slice(first, runs));
+}
+
+/// A copy of [bytes] with each [width]-byte value reversed.
+Uint8List _ipcSwap(Uint8List bytes, int width) {
+  if (width <= 1) return bytes;
+  final out = Uint8List(bytes.length);
+  final whole = bytes.length - bytes.length % width;
+  for (var i = 0; i < whole; i += width) {
+    for (var j = 0; j < width; j++) {
+      out[i + j] = bytes[i + width - 1 - j];
+    }
+  }
+  return out;
+}
+
+/// Big-endian fixed-width values of [type] in little-endian order.
+Uint8List _ipcSwapFixed(Uint8List bytes, DataType type) {
+  switch (type) {
+    case FixedSizeBinaryType():
+      return bytes;
+    case IntervalType(unit: IntervalUnit.monthDayNano):
+      final out = _ipcSwap(bytes, 4);
+      for (var i = 8; i + 8 <= bytes.length; i += 16) {
+        for (var j = 0; j < 8; j++) {
+          out[i + j] = bytes[i + 7 - j];
+        }
+      }
+      return out;
+    case IntervalType(unit: IntervalUnit.dayTime):
+      return _ipcSwap(bytes, 4);
+    default:
+      return _ipcSwap(bytes, _ipcFixedWidth(type)!);
+  }
+}
+
+/// Big-endian binary views in little-endian order: the length, and for
+/// out-of-line views the buffer index and offset, are swapped.
+Uint8List _ipcSwapViews(Uint8List bytes) {
+  final out = Uint8List.fromList(bytes);
+  void swap4(int at) {
+    for (var j = 0; j < 4; j++) {
+      out[at + j] = bytes[at + 3 - j];
+    }
+  }
+
+  final data = ByteData.sublistView(out);
+  for (var i = 0; i + 16 <= bytes.length; i += 16) {
+    swap4(i);
+    if (data.getInt32(i, Endian.little) > 12) {
+      swap4(i + 8);
+      swap4(i + 12);
+    }
+  }
+  return out;
 }
