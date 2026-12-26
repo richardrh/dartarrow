@@ -14,6 +14,17 @@ Schema _readStreamSchema(
 }) => ipc.openStream(ipc.newStream(schema).close(), limits: limits).schema;
 
 void main() {
+  // Unregistered extension fields read back as storage, as in PyArrow.
+  setUpAll(() {
+    registerExtensionType(extension('example.uuid', binary(16)));
+    registerExtensionType(
+      extension('example.labels', dictionary(int8(), string())),
+    );
+  });
+  tearDownAll(() {
+    unregisterExtensionType('example.uuid');
+    unregisterExtensionType('example.labels');
+  });
   test('schema field count and depth limits reject before materialization', () {
     final schema = Schema([
       for (var i = 0; i < 8; i++) field('f$i', nullType()),
@@ -56,14 +67,31 @@ void main() {
     }
   });
 
-  test('reserved extension metadata cannot change the declared field type', () {
-    for (final key in ['ARROW:extension:name', 'ARROW:extension:metadata']) {
-      final schema = Schema([
-        field('value', string(), metadata: {key: 'spoof'}),
-      ]);
-      expect(() => ipc.newStream(schema), throwsArgumentError);
-      expect(() => ipc.newFile(schema), throwsArgumentError);
-    }
+  test(
+    'reserved extension metadata of an unregistered name stays metadata',
+    () {
+      for (final key in ['ARROW:extension:name', 'ARROW:extension:metadata']) {
+        final schema = Schema([
+          field('value', string(), metadata: {key: 'spoof'}),
+        ]);
+        final read = _readStreamSchema(schema);
+        expect(read.field(0).type, string());
+        expect(read.equals(schema, checkMetadata: true), isTrue);
+      }
+    },
+  );
+
+  test('a registered extension name rebuilds the registered type', () {
+    final schema = Schema([
+      field(
+        'value',
+        binary(16),
+        metadata: {'ARROW:extension:name': 'example.uuid'},
+      ),
+    ]);
+    final read = _readStreamSchema(schema).field(0);
+    expect(read.type, extension('example.uuid', binary(16)));
+    expect(read.metadata ?? const {}, isEmpty);
   });
 
   test('binary field and schema metadata bytes are preserved exactly', () {
@@ -126,7 +154,7 @@ void main() {
     ExtensionType(
       'example.uuid',
       FixedSizeBinaryType(16),
-      metadata: 'version=1',
+      metadata: utf8.encode('version=1'),
     ),
     ExtensionType('example.labels', DictionaryType(int8(), string())),
   ];

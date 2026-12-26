@@ -365,14 +365,14 @@ Array _ipcReadArrayAt(_IpcBodyReader r, DataType type, _IpcField field) {
     case Utf8Type() || BinaryType():
       final offsets = r.offsets(n, _ipcOffsetWidth(storage));
       buffers = [validity, offsets, Buffer(r.buffer())];
-    case ListType(:final field, :final view):
+    case ListType(valueField: final field, :final view):
       final offsets = r.offsets(n, _ipcOffsetWidth(storage));
       buffers = [validity, offsets, if (view) Buffer(r.buffer())];
       children = readChildren([field]);
     case MapType():
       buffers = [validity, r.offsets(n, 4)];
       children = readChildren([storage.entriesField]);
-    case FixedSizeListType(:final field):
+    case FixedSizeListType(valueField: final field):
       buffers = [validity];
       children = readChildren([field]);
     case StructType(:final fields):
@@ -469,10 +469,81 @@ Uint8List _ipcSlice(Uint8List? bytes, int start, int end) =>
     if (width == 4) {
       target.setInt32(i * 4, value, Endian.little);
     } else {
-      _ipcSetInt64(target, i * 8, value);
+      target.setInt64(i * 8, value, Endian.little);
     }
   }
   return (out, first, last);
+}
+
+/// The offsets of a dense union [array]'s window and its children, both
+/// narrowed to the child ranges the window refers to.
+(Uint8List, List<Array>) _ipcTrimDenseUnion(Array array, UnionType type) {
+  final children = array.children;
+  final first = [for (final child in children) child.length];
+  final end = List.filled(children.length, 0);
+  final slots = [
+    for (var i = 0; i < array.length; i++)
+      _unionSlot(array, type, array.offset + i),
+  ];
+  for (final (child, position) in slots) {
+    if (position < first[child]) first[child] = position;
+    if (position >= end[child]) end[child] = position + 1;
+  }
+  var rebase = false;
+  for (var c = 0; c < children.length; c++) {
+    if (end[c] == 0) first[c] = 0;
+    rebase |= first[c] != 0;
+  }
+  return (
+    rebase
+        ? _offsetsBytes([
+            for (final (child, position) in slots) position - first[child],
+          ], 4)
+        : _ipcSlice(
+            array._physicalBuffers[2],
+            array.offset * 4,
+            (array.offset + array.length) * 4,
+          ),
+    [
+      for (var c = 0; c < children.length; c++)
+        children[c].slice(first[c], end[c] - first[c]),
+    ],
+  );
+}
+
+/// The offsets of a list view [array]'s window and its child, both narrowed
+/// to the child range the window refers to.
+(Uint8List, Array) _ipcTrimListView(Array array, int width) {
+  final child = array.children.single;
+  var first = child.length;
+  var end = 0;
+  for (var i = 0; i < array.length; i++) {
+    final (start, size) = _listRange(array, array.offset + i);
+    if (size == 0) continue;
+    if (start < first) first = start;
+    if (start + size > end) end = start + size;
+  }
+  if (first == 0 && end == child.length) {
+    return (
+      _ipcSlice(
+        array._physicalBuffers[1],
+        array.offset * width,
+        (array.offset + array.length) * width,
+      ),
+      child,
+    );
+  }
+  if (end == 0) first = 0;
+  return (
+    _offsetsBytes([
+      for (var i = 0; i < array.length; i++)
+        switch (_listRange(array, array.offset + i)) {
+          (_, 0) => 0,
+          (final start, _) => start - first,
+        },
+    ], width),
+    child.slice(first, end - first),
+  );
 }
 
 void _ipcWriteArray(_IpcBodyWriter w, Array array) {
@@ -489,8 +560,9 @@ void _ipcWriteArray(_IpcBodyWriter w, Array array) {
       w.node(length, 0);
       w.buffer(_ipcSlice(buffers[1], offset, offset + length));
       if (mode == UnionMode.dense) {
-        w.buffer(_ipcSlice(buffers[2], offset * 4, (offset + length) * 4));
-        for (final child in array.children) {
+        final (offsets, children) = _ipcTrimDenseUnion(array, type);
+        w.buffer(offsets);
+        for (final child in children) {
           _ipcWriteArray(w, child);
         }
       } else {
@@ -529,13 +601,12 @@ void _ipcWriteArray(_IpcBodyWriter w, Array array) {
       w.buffer(_ipcSlice(buffers[2], first, last));
     case ListType(:final view) when view:
       final width = _ipcOffsetWidth(type);
-      w.buffer(
-        _ipcSlice(buffers[1], offset * width, (offset + length) * width),
-      );
+      final (offsets, child) = _ipcTrimListView(array, width);
+      w.buffer(offsets);
       w.buffer(
         _ipcSlice(buffers[2], offset * width, (offset + length) * width),
       );
-      _ipcWriteArray(w, array.children[0]);
+      _ipcWriteArray(w, child);
     case ListType() || MapType():
       final (offsets, first, last) = _ipcRebasedOffsets(
         buffers[1]!,
@@ -601,7 +672,7 @@ void _ipcWriteRunEnds(_IpcBodyWriter w, Array array) {
       case 4:
         target.setInt32(i * 4, value, Endian.little);
       default:
-        _ipcSetInt64(target, i * 8, value);
+        target.setInt64(i * 8, value, Endian.little);
     }
   }
   w.node(runs, 0);

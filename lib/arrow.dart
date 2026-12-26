@@ -1,23 +1,37 @@
-/// Buffer-backed Arrow arrays, typed scalars, schemas, and tabular objects.
+/// PyArrow's core module in Dart: buffer-backed Arrow arrays, typed scalars,
+/// schemas, chunked arrays, record batches, tables, buffers and codecs.
 ///
 /// Little-endian physical buffers support borrowed imports and cheap slices
-/// without a native dependency. Arrow IPC streams and files live in the
-/// separate `package:dartarrow/ipc.dart` library (mirroring
-/// `pyarrow.ipc`). This is not the complete Apache Arrow specification and
-/// does not implement compute kernels. `int128` and `uint128` are binding
-/// extensions rather than Apache Arrow integer types and have no IPC
-/// encoding.
+/// without a native dependency. Type predicates live in
+/// `package:dartarrow/types.dart` (`pyarrow.types`) and Arrow IPC streams
+/// and files in `package:dartarrow/ipc.dart` (`pyarrow.ipc`). Array and
+/// table methods that PyArrow backs with compute (`take`, `filter`, `sort`,
+/// `unique`, `fillNull`, ...) are here; the `pyarrow.compute` function
+/// module is not yet. `int128` and `uint128` are binding extensions rather
+/// than Apache Arrow integer types and have no IPC encoding.
 library dartarrow;
 
 export 'src/core.dart'
     show
         ArrowInvalid,
         ArrowTypeError,
+        nulls,
+        repeat,
+        ArrowNotImplementedError,
+        inferType,
         Array,
         concatArrays,
+        concatBatches,
+        concatTables,
+        unifySchemas,
         RecordBatch,
         recordBatch,
         Buffer,
+        ResizableBuffer,
+        allocateBuffer,
+        Codec,
+        compress,
+        decompress,
         ChunkedArray,
         chunkedArray,
         Scalar,
@@ -55,6 +69,13 @@ export 'src/core.dart'
         StructType,
         DictionaryType,
         ExtensionType,
+        ExtensionScalar,
+        UuidType,
+        JsonType,
+        Bool8Type,
+        OpaqueType,
+        registerExtensionType,
+        unregisterExtensionType,
         MapType,
         UnionType,
         IntervalType,
@@ -104,4 +125,8 @@ export 'src/core.dart'
         runEndEncoded,
         struct,
         dictionary,
-        extension;
+        extension,
+        uuid,
+        jsonType,
+        bool8,
+        opaque;

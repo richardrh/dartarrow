@@ -32,11 +32,24 @@ dart test test/conformance/api_conformance_test.dart
 .venv/bin/python tool/conformance/arrow_ipc_interop.py check
 dart run tool/conformance/arrow_ipc_interop.dart --out build/arrow_ipc_dart
 .venv/bin/python tool/conformance/arrow_ipc_interop.py verify --output build/arrow_ipc_dart
+
+# Per-area oracles (types, semantics, tabular, arrayops, selection):
+# each writes test/conformance/fixtures/<area>_pyarrow.json, replayed by
+# test/<area>_oracle_test.dart
+for script in tool/conformance/oracle_*.py; do .venv/bin/python "$script"; done
+git diff --exit-code -- test/conformance/fixtures/
 ```
 
 The probe reports `pass`, `fail` (mismatch) and `missing` (unsupported).
 `--require-full`, used in CI, also fails on `missing`. Never edit expected data
 to make a mismatch disappear.
+
+A new PyArrow behaviour gets a case in the matching `oracle_*.py`. Map
+exceptions with `tool/conformance/arrow_errors.py` (Dart side:
+`test/support/arrow_error_class.dart`). A case that differs from PyArrow on
+purpose is listed with its reason in the oracle test, pinned by a contract
+test, and added to "Deliberate differences" in
+[`doc/pyarrow-api-parity.md`](doc/pyarrow-api-parity.md).
 
 ## Releases
 

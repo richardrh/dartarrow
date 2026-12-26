@@ -176,7 +176,7 @@ final class _FbWriter {
       case _FbScalarKind.i32:
         _data.setInt32(position, value, Endian.little);
       case _FbScalarKind.i64:
-        _ipcSetInt64(_data, position, value);
+        _data.setInt64(position, value, Endian.little);
     }
   }
 
@@ -376,27 +376,13 @@ final class _FbTableView {
   }
 }
 
-// 64-bit helpers built from two 32-bit halves so they also work on the web,
-// where ByteData.getInt64/setInt64 are unsupported. Values beyond the
-// JavaScript safe-integer range are rejected rather than silently rounded.
-const int _ipcMaxSafeInt = 9007199254740991;
-
-void _ipcSetInt64(ByteData data, int position, int value) {
-  if (value > _ipcMaxSafeInt || value < -_ipcMaxSafeInt) {
-    throw ArgumentError.value(value, 'value', 'exceeds the safe integer range');
-  }
-  final low = value % 0x100000000;
-  final high = (value - low) ~/ 0x100000000;
-  data
-    ..setUint32(position, low, Endian.little)
-    ..setInt32(position + 4, high, Endian.little);
-}
-
+/// Reads an int64 from untrusted metadata. No real length or offset reaches
+/// 2^53, and rejecting larger ones keeps sums and products of them from
+/// overflowing in the bounds checks.
 int _ipcGetInt64(ByteData data, int position) {
-  final low = data.getUint32(position, Endian.little);
-  final high = data.getInt32(position + 4, Endian.little);
-  if (high > 0x1fffff || high < -0x200000) {
+  final value = data.getInt64(position, Endian.little);
+  if (value >= 1 << 53 || value < -(1 << 53)) {
     throw const FormatException('64-bit metadata integer exceeds safe range');
   }
-  return high * 0x100000000 + low;
+  return value;
 }

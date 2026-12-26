@@ -48,7 +48,11 @@ void main() {
           pa.Field('y', pa.string()),
         ]),
         pa.dictionary(pa.uint16(), pa.string(), ordered: true),
-        pa.extension('vendor.point', pa.binary(), metadata: '{"version":1}'),
+        pa.extension(
+          'vendor.point',
+          pa.binary(),
+          metadata: utf8.encode('{"version":1}'),
+        ),
       ];
       for (final type in types) {
         expect(
@@ -275,11 +279,9 @@ void main() {
     });
 
     test('preserves explicit row counts for batches without columns', () {
-      final batch = pa.RecordBatch.fromDartList([
-        {},
-        {},
-        {},
-      ], schema: pa.Schema([]));
+      final batch = pa.RecordBatch.fromStructArray(
+        pa.array([{}, {}, {}], type: pa.struct([])),
+      );
       const codec = OwnedBatchJsonCodec();
       final decoded = codec.decode(codec.encode(batch));
       expect(decoded.numRows, 3);
@@ -338,7 +340,7 @@ void main() {
         final extensionType = pa.extension(
           'vendor.uuid',
           pa.binary(),
-          metadata: 'v1',
+          metadata: utf8.encode('v1'),
         );
         final nestedType = pa.listType(
           pa.struct([

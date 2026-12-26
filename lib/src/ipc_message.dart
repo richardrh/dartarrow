@@ -432,17 +432,17 @@ final class _IpcMessageSink {
   final body = w.takeBytes();
   final nodes = ByteData(16 * w.nodes.length);
   for (var i = 0; i < w.nodes.length; i++) {
-    _ipcSetInt64(nodes, i * 16, w.nodes[i].length);
-    _ipcSetInt64(nodes, i * 16 + 8, w.nodes[i].nullCount);
+    nodes.setInt64(i * 16, w.nodes[i].length, Endian.little);
+    nodes.setInt64(i * 16 + 8, w.nodes[i].nullCount, Endian.little);
   }
   final buffers = ByteData(16 * w.buffers.length);
   for (var i = 0; i < w.buffers.length; i++) {
-    _ipcSetInt64(buffers, i * 16, w.buffers[i].offset);
-    _ipcSetInt64(buffers, i * 16 + 8, w.buffers[i].length);
+    buffers.setInt64(i * 16, w.buffers[i].offset, Endian.little);
+    buffers.setInt64(i * 16 + 8, w.buffers[i].length, Endian.little);
   }
   final variadic = ByteData(8 * w.variadicCounts.length);
   for (var i = 0; i < w.variadicCounts.length; i++) {
-    _ipcSetInt64(variadic, i * 8, w.variadicCounts[i]);
+    variadic.setInt64(i * 8, w.variadicCounts[i], Endian.little);
   }
   return (
     _FbTableObject({
@@ -575,9 +575,9 @@ final class _IpcWriterCore {
 Uint8List _ipcBlockBytes(List<_IpcBlock> blocks) {
   final data = ByteData(24 * blocks.length);
   for (var i = 0; i < blocks.length; i++) {
-    _ipcSetInt64(data, i * 24, blocks[i].offset);
+    data.setInt64(i * 24, blocks[i].offset, Endian.little);
     data.setInt32(i * 24 + 8, blocks[i].metadataLength, Endian.little);
-    _ipcSetInt64(data, i * 24 + 16, blocks[i].bodyLength);
+    data.setInt64(i * 24 + 16, blocks[i].bodyLength, Endian.little);
   }
   return data.buffer.asUint8List();
 }

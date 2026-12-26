@@ -218,7 +218,6 @@ void main() {
     },
   );
   test('foreign geometry cannot wrap required buffer sizes', () {
-    // Parsed, not literal: dart2js cannot compile integers beyond 2^53.
     final maxInt64 = int.parse('9223372036854775807');
     expect(
       () => Array.fromBuffers(IntegerType(64), 1 << 61, [
@@ -265,5 +264,5 @@ void main() {
       ).toDartList(),
       [[], []],
     );
-  }, testOn: '!js');
+  });
 }

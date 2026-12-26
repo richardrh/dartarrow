@@ -1,4 +1,3 @@
-@TestOn('vm')
 library;
 
 import 'dart:convert';

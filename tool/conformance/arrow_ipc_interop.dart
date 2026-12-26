@@ -27,10 +27,6 @@ import 'package:dartarrow/ipc.dart' as ipc;
 
 const _extensions = {'file': '.arrow', 'stream': '.arrows'};
 
-/// Fixtures that are expected to be rejected (see _knownGaps in
-/// test/ipc_interop_test.dart); they are reported but do not fail the run.
-const _knownGaps = {'extension/binary_metadata'};
-
 Future<void> main(List<String> args) async {
   var out = 'build/arrow_ipc_dart';
   var fixtures = 'test/conformance/fixtures/arrow_ipc';
@@ -109,11 +105,6 @@ Future<void> main(List<String> args) async {
         unsupported++;
         status = 'UNSUPPORTED $rel: ${e.message}';
       } on FormatException catch (e) {
-        if (_knownGaps.contains('$family/$name')) {
-          unsupported++;
-          stdout.writeln('KNOWN-GAP  $rel: ${e.message}');
-          continue;
-        }
         failed++;
         status = 'READ-FAIL  $rel: ${e.message}';
       } catch (e) {

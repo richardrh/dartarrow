@@ -33,7 +33,13 @@ Uint8List _ipcDecompress(
   if (declared == 0) return Uint8List(0);
   final Uint8List result;
   try {
-    result = ipc_compression.decompressIpcBuffer(codec, payload, declared);
+    // `size` caps decoding; `maxSize: null` lifts libcompress's own ceiling
+    // so that [reserve] is the only limit.
+    result = codec == 0
+        ? libcompress.Lz4Codec(maxSize: null)
+              .decompress(payload, size: declared)
+        : libcompress.ZstdCodec(maxSize: null)
+              .decompress(payload, size: declared);
   } on UnsupportedError {
     rethrow;
   } on FormatException {

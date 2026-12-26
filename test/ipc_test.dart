@@ -118,7 +118,6 @@ Array _floatBits(int bitWidth, List<int> bits, List<bool> valid) {
       case 4:
         data.setUint32(i * 4, bits[i], Endian.little);
       default:
-        // 64-bit samples here are below 2^32, so the halves stay web-safe.
         data.setUint32(i * 8, bits[i], Endian.little);
     }
   }
@@ -138,7 +137,7 @@ Array _floatBits(int bitWidth, List<int> bits, List<bool> valid) {
   final fixedList = FixedSizeListType(field('item', float64()), 2);
   final structType = struct([field('a', uint16()), field('b', boolType())]);
   final dict = dictionary(int8(), string());
-  final ext = extension('my.uuid', binary(), metadata: 'v1');
+  final ext = extension('my.uuid', binary(), metadata: 'v1'.codeUnits);
   final columns = <(String, Array)>[
     ('i8', array([-128, null, 127], type: int8())),
     ('i64', array([-(1 << 62), 0, null], type: int64())),
@@ -271,9 +270,20 @@ int _indexOf(Uint8List haystack, Uint8List needle) {
 }
 
 void main() {
+  // Unregistered extension fields read back as storage, as in PyArrow.
+  setUpAll(() {
+    registerExtensionType(extension('my.uuid', binary()));
+    registerExtensionType(
+      extension('example.dictionary', dictionary(int8(), string())),
+    );
+  });
+  tearDownAll(() {
+    unregisterExtensionType('my.uuid');
+    unregisterExtensionType('example.dictionary');
+  });
   group('Arrow IPC dictionary protocol', () {
     final dict = dictionary(int8(), string());
-    final ext = extension('example.dictionary', dict, metadata: 'v1');
+    final ext = extension('example.dictionary', dict, metadata: 'v1'.codeUnits);
 
     test('append-only dictionaries emit deltas with bounded merged size', () {
       final schema = Schema([field('d', dict)]);

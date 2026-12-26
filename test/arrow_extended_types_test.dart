@@ -345,7 +345,7 @@ void main() {
         () => pa.array([
           pa.IntervalValue.yearMonth(1),
         ], type: const pa.IntervalType(pa.IntervalUnit.dayTime)),
-        throwsA(isA<pa.ArrowInvalid>()),
+        throwsA(isA<pa.ArrowTypeError>()),
       );
       expect(
         () => pa.array([

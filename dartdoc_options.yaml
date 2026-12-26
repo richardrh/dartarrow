@@ -4,3 +4,4 @@ dartdoc:
     - dartarrow_c
     - dartarrow_ipc
     - dartarrow_json
+    - dartarrow_types
