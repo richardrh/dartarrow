@@ -32,7 +32,8 @@ bool _bitAt(Uint8List bits, int i) => bits[i >> 3] & (1 << (i & 7)) != 0;
 /// Selects logical positions of [array]; a null position yields null.
 Array _takeArray(Array array, List<int?> indices) {
   final n = array.length;
-  for (final i in indices) {
+  for (var k = 0; k < indices.length; k++) {
+    final i = indices[k];
     if (i != null && (i < 0 || i >= n)) {
       throw RangeError('Index $i out of bounds');
     }
@@ -168,11 +169,13 @@ Array _takeArray(Array array, List<int?> indices) {
 /// The bitmap of [array] at [indices], or null when no selected row is null.
 Uint8List? _gatherValidity(Array array, List<int?> indices) {
   final bits = array._physicalBuffers[0];
+  if (bits == null && indices is List<int>) return null;
+  final offset = array.offset;
   final out = Uint8List((indices.length + 7) ~/ 8);
   var nulls = false;
   for (var k = 0; k < indices.length; k++) {
     final i = indices[k];
-    if (i != null && (bits == null || _bitAt(bits, array.offset + i))) {
+    if (i != null && (bits == null || _bitAt(bits, offset + i))) {
       out[k >> 3] |= 1 << (k & 7);
     } else {
       nulls = true;
@@ -188,6 +191,24 @@ Uint8List _gatherFixed(
   List<int?> indices,
 ) {
   final out = Uint8List(indices.length * width);
+  if ((width == 2 || width == 4 || width == 8) &&
+      source.offsetInBytes % width == 0) {
+    final from = switch (width) {
+      2 => source.buffer.asUint16List(source.offsetInBytes),
+      4 => source.buffer.asUint32List(source.offsetInBytes),
+      _ => source.buffer.asInt64List(source.offsetInBytes),
+    };
+    final to = switch (width) {
+      2 => out.buffer.asUint16List(),
+      4 => out.buffer.asUint32List(),
+      _ => out.buffer.asInt64List(),
+    };
+    for (var k = 0; k < indices.length; k++) {
+      final i = indices[k];
+      if (i != null) to[k] = from[offset + i];
+    }
+    return out;
+  }
   final from = ByteData.sublistView(source);
   final to = ByteData.sublistView(out);
   switch (width) {
@@ -309,6 +330,112 @@ sealed class _SortKey {
   _SortKey(this.classes);
   final Uint8List classes;
   int compare(int x, int y);
+
+  /// Stably sorts `rows[start, end)` (class 0 rows) by this key.
+  void sortRows(Int32List rows, int start, int end, bool descending) {
+    final ranks = Int32List(end - start);
+    for (var j = 0; j < ranks.length; j++) {
+      ranks[j] = j;
+    }
+    final part = Int32List.fromList(Int32List.sublistView(rows, start, end));
+    ranks.sort((x, y) {
+      final r = compare(part[x], part[y]);
+      return r != 0 ? (descending ? -r : r) : x - y;
+    });
+    for (var j = 0; j < ranks.length; j++) {
+      rows[start + j] = part[ranks[j]];
+    }
+  }
+}
+
+/// Sorts `items[start, end)` stably by the signed `keys` next to them,
+/// using [keyScratch] and [itemScratch] (at least as long) as room.
+void _radixSort(
+  Int64List keys,
+  Int32List items,
+  int start,
+  int end,
+  Int64List keyScratch,
+  Int32List itemScratch,
+) {
+  final n = end - start;
+  if (n < 2) return;
+  if (n <= 32) {
+    for (var i = start + 1; i < end; i++) {
+      final k = keys[i];
+      final v = items[i];
+      var j = i - 1;
+      while (j >= start && keys[j] > k) {
+        keys[j + 1] = keys[j];
+        items[j + 1] = items[j];
+        j--;
+      }
+      keys[j + 1] = k;
+      items[j + 1] = v;
+    }
+    return;
+  }
+  // One histogram per byte; the top byte is flipped for signed order.
+  final counts = Int32List(8 * 256);
+  for (var i = start; i < end; i++) {
+    final k = keys[i];
+    counts[k & 255]++;
+    counts[256 + ((k >> 8) & 255)]++;
+    counts[512 + ((k >> 16) & 255)]++;
+    counts[768 + ((k >> 24) & 255)]++;
+    counts[1024 + ((k >> 32) & 255)]++;
+    counts[1280 + ((k >> 40) & 255)]++;
+    counts[1536 + ((k >> 48) & 255)]++;
+    counts[1792 + (((k >> 56) & 255) ^ 128)]++;
+  }
+  var fromKeys = keys, fromItems = items, from = start;
+  var toKeys = keyScratch, toItems = itemScratch, to = 0;
+  for (var pass = 0; pass < 8; pass++) {
+    final base = pass * 256;
+    final shift = pass * 8;
+    final flip = pass == 7 ? 128 : 0;
+    if (counts[base + ((((fromKeys[from] >> shift) & 255) ^ flip))] == n) {
+      continue;
+    }
+    var sum = to;
+    for (var b = 0; b < 256; b++) {
+      final c = counts[base + b];
+      counts[base + b] = sum;
+      sum += c;
+    }
+    for (var i = 0; i < n; i++) {
+      final k = fromKeys[from + i];
+      final slot = counts[base + (((k >> shift) & 255) ^ flip)]++;
+      toKeys[slot] = k;
+      toItems[slot] = fromItems[from + i];
+    }
+    (fromKeys, toKeys) = (toKeys, fromKeys);
+    (fromItems, toItems) = (toItems, fromItems);
+    (from, to) = (to, from);
+  }
+  if (!identical(fromKeys, keys)) {
+    keys.setRange(start, end, fromKeys, from);
+    items.setRange(start, end, fromItems, from);
+  }
+}
+
+/// Radix sorts `rows[start, end)` by `keyOf(row)`, complemented when
+/// [descending].
+void _radixRows(
+  Int32List rows,
+  int start,
+  int end,
+  bool descending,
+  int Function(int) keyOf,
+) {
+  final n = end - start;
+  final keys = Int64List(n);
+  for (var j = 0; j < n; j++) {
+    final k = keyOf(rows[start + j]);
+    keys[j] = descending ? ~k : k;
+  }
+  final items = Int32List.sublistView(rows, start, end);
+  _radixSort(keys, items, 0, n, Int64List(n), Int32List(n));
 }
 
 final class _IntKey extends _SortKey {
@@ -320,6 +447,10 @@ final class _IntKey extends _SortKey {
     final b = values[y];
     return a < b ? -1 : (a > b ? 1 : 0);
   }
+
+  @override
+  void sortRows(Int32List rows, int start, int end, bool descending) =>
+      _radixRows(rows, start, end, descending, (r) => values[r]);
 }
 
 final class _DoubleKey extends _SortKey {
@@ -331,7 +462,20 @@ final class _DoubleKey extends _SortKey {
     final b = values[y];
     return a < b ? -1 : (a > b ? 1 : 0);
   }
+
+  @override
+  void sortRows(Int32List rows, int start, int end, bool descending) {
+    final bits = Int64List.view(values.buffer, values.offsetInBytes);
+    // IEEE bits ordered as signed integers; -0.0 ties with 0.0.
+    _radixRows(rows, start, end, descending, (r) {
+      final b = bits[r];
+      return b >= 0 ? b : (b == _minInt64 ? 0 : b ^ _maxInt64);
+    });
+  }
 }
+
+const int _minInt64 = -0x8000000000000000;
+const int _maxInt64 = 0x7fffffffffffffff;
 
 /// Byte ranges of one buffer. UTF-8 byte order is code point order.
 final class _BytesKey extends _SortKey {
@@ -351,6 +495,87 @@ final class _BytesKey extends _SortKey {
       if (d != 0) return d;
     }
     return m - n;
+  }
+
+  /// The 8 bytes of row [r] from byte [depth] on, big-endian, zero padded,
+  /// mapped from unsigned to signed order.
+  int _window(int r, int depth) {
+    final s = starts[r] + depth;
+    final e = ends[r];
+    var k = 0;
+    if (e - s >= 8) {
+      for (var i = 0; i < 8; i++) {
+        k = (k << 8) | bytes[s + i];
+      }
+    } else {
+      for (var i = 0; i < 8; i++) {
+        k = (k << 8) | (s + i < e ? bytes[s + i] : 0);
+      }
+    }
+    return k ^ _minInt64;
+  }
+
+  @override
+  void sortRows(Int32List rows, int start, int end, bool descending) {
+    final n = end - start;
+    _sortWindows(
+      rows,
+      start,
+      end,
+      0,
+      descending,
+      Int64List(n),
+      Int64List(n),
+      Int32List(n),
+    );
+  }
+
+  /// MSD sort by 8-byte windows; rows equal in every window differ only by
+  /// trailing zero bytes, so the shorter goes first.
+  void _sortWindows(
+    Int32List rows,
+    int start,
+    int end,
+    int depth,
+    bool descending,
+    Int64List keys,
+    Int64List keyScratch,
+    Int32List itemScratch,
+  ) {
+    var longer = false;
+    for (var j = start; j < end; j++) {
+      final r = rows[j];
+      final k = _window(r, depth);
+      keys[j - start] = descending ? ~k : k;
+      if (ends[r] - starts[r] > depth + 8) longer = true;
+    }
+    final items = Int32List.sublistView(rows, start, end);
+    final runKeys = Int64List.sublistView(keys, 0, end - start);
+    _radixSort(runKeys, items, 0, end - start, keyScratch, itemScratch);
+    var j = start;
+    while (j < end) {
+      var e = j + 1;
+      while (e < end && runKeys[e - start] == runKeys[j - start]) {
+        e++;
+      }
+      if (e - j > 1) {
+        if (longer) {
+          _sortWindows(
+            rows,
+            j,
+            e,
+            depth + 8,
+            descending,
+            Int64List.sublistView(keys, j - start, e - start),
+            keyScratch,
+            itemScratch,
+          );
+        } else {
+          _radixRows(rows, j, e, descending, (r) => ends[r] - starts[r]);
+        }
+      }
+      j = e;
+    }
   }
 }
 
@@ -455,7 +680,7 @@ List<_SortKey> _sortKeys(Array column) {
     ];
   }
   // Flipping the top bit maps uint64 order onto int64 order.
-  final flip = !signed && width == 8 ? 1 << 63 : 0;
+  final flip = !signed && width == 8 ? _minInt64 : 0;
   final values = Int64List(n);
   for (var i = 0; i < n; i++) {
     values[i] = _intAt(data, offset + i, width, signed) ^ flip;
@@ -471,36 +696,30 @@ List<int> _sortOrder(
   List<bool> descending,
   List<bool> nullsAtStart,
 ) {
-  if (keys.length == 1) {
-    final key = keys.single;
-    final groups = [<int>[], <int>[], <int>[]];
-    for (var i = 0; i < length; i++) {
-      groups[key.classes[i]].add(i);
-    }
-    final reverse = descending.single;
-    groups[0].sort((x, y) {
-      final r = reverse ? key.compare(y, x) : key.compare(x, y);
-      return r != 0 ? r : x - y;
-    });
-    return [
-      for (final group in nullsAtStart.single ? groups.reversed : groups)
-        ...group,
-    ];
+  // Least significant key first; each pass is stable.
+  var order = Int32List(length);
+  for (var i = 0; i < length; i++) {
+    order[i] = i;
   }
-  final order = List<int>.generate(length, (i) => i);
-  order.sort((x, y) {
-    for (var k = 0; k < keys.length; k++) {
-      final key = keys[k];
-      final cx = key.classes[x];
-      final cy = key.classes[y];
-      if (cx != cy) return nullsAtStart[k] ? cy - cx : cx - cy;
-      if (cx == 0) {
-        final r = key.compare(x, y);
-        if (r != 0) return descending[k] ? -r : r;
-      }
+  var next = Int32List(length);
+  for (var k = keys.length - 1; k >= 0; k--) {
+    final key = keys[k];
+    final classes = key.classes;
+    final counts = [0, 0, 0];
+    for (var j = 0; j < length; j++) {
+      counts[classes[order[j]]]++;
     }
-    return x - y;
-  });
+    final starts = nullsAtStart[k]
+        ? [counts[2] + counts[1], counts[2], 0]
+        : [0, counts[0], counts[0] + counts[1]];
+    final valueStart = starts[0];
+    for (var j = 0; j < length; j++) {
+      final r = order[j];
+      next[starts[classes[r]]++] = r;
+    }
+    (order, next) = (next, order);
+    key.sortRows(order, valueStart, valueStart + counts[0], descending[k]);
+  }
   return order;
 }
 
@@ -545,18 +764,135 @@ Object Function(int) _hashKeys(Array array) {
   };
 }
 
+/// For a string or binary array with offsets: the id of each slot's value,
+/// numbered by first occurrence (null takes an id too), and the number of
+/// ids. Equal bytes are equal values. Null for other layouts.
+(Int32List, int)? _byteValueIds(Array array) {
+  final type = array._storage;
+  if (!(type is Utf8Type || type is BinaryType) || _isView(type)) return null;
+  final n = array.length;
+  final bits = array._physicalBuffers[0];
+  final bytes = array._physicalBuffers[2]!;
+  final starts = Int64List(n + 1);
+  for (var i = 0; i <= n; i++) {
+    starts[i] = array._offsetAt(array.offset + i);
+  }
+  var size = 16;
+  while (size < 2 * n) {
+    size <<= 1;
+  }
+  final mask = size - 1;
+  final slots = Int32List(size)..fillRange(0, size, -1);
+  final ids = Int32List(n);
+  final firstRow = Int32List(n + 1);
+  var count = 0;
+  var nullId = -1;
+  for (var i = 0; i < n; i++) {
+    if (bits != null && !_bitAt(bits, array.offset + i)) {
+      if (nullId < 0) nullId = count++;
+      ids[i] = nullId;
+      continue;
+    }
+    final s = starts[i];
+    final e = starts[i + 1];
+    var h = 0x811c9dc5;
+    for (var j = s; j < e; j++) {
+      h = ((h ^ bytes[j]) * 0x01000193) & 0xffffffff;
+    }
+    var slot = (h ^ (h >> 15)) & mask;
+    while (true) {
+      final id = slots[slot];
+      if (id < 0) {
+        slots[slot] = count;
+        firstRow[count] = i;
+        ids[i] = count++;
+        break;
+      }
+      final r = firstRow[id];
+      final rs = starts[r];
+      if (starts[r + 1] - rs == e - s) {
+        var j = 0;
+        while (j < e - s && bytes[rs + j] == bytes[s + j]) {
+          j++;
+        }
+        if (j == e - s) {
+          ids[i] = id;
+          break;
+        }
+      }
+      slot = (slot + 1) & mask;
+    }
+  }
+  return (ids, count);
+}
+
 // ---------------------------------------------------- host conversion
 
 /// Physical slot [i] of a UTF-8 array of any layout.
-String _stringAt(Array array, int i) => utf8.decode(
-  _isView(array._storage)
-      ? _viewBytes(array, i)
-      : Uint8List.sublistView(
-          array._physicalBuffers[2]!,
-          array._offsetAt(i),
-          array._offsetAt(i + 1),
-        ),
-);
+String _stringAt(Array array, int i) => _isView(array._storage)
+    ? utf8.decode(_viewBytes(array, i))
+    : const Utf8Decoder().convert(
+        array._physicalBuffers[2]!,
+        array._offsetAt(i),
+        array._offsetAt(i + 1),
+      );
+
+/// `toDartList` of a list, fixed-size list or map array: the child values
+/// each valid row spans are converted once, in one call per run of rows.
+List<Object?> _nestedDartList(Array array) {
+  final type = array.type;
+  final n = array.length;
+  final bits = array._physicalBuffers[0];
+  final starts = Int64List(n);
+  final sizes = Int64List(n);
+  for (var k = 0; k < n; k++) {
+    final i = array.offset + k;
+    if (bits != null && !_bitAt(bits, i)) {
+      sizes[k] = -1;
+    } else if (type is FixedSizeListType) {
+      starts[k] = i * type.size;
+      sizes[k] = type.size;
+    } else {
+      final (start, size) = _listRange(array, i);
+      starts[k] = start;
+      sizes[k] = size;
+    }
+  }
+  final child = array.children.single;
+  final out = List<Object?>.filled(n, null);
+  var k = 0;
+  while (k < n) {
+    if (sizes[k] < 0) {
+      k++;
+      continue;
+    }
+    // A run of valid rows whose child ranges follow each other.
+    final lo = starts[k];
+    var hi = lo + sizes[k];
+    var e = k + 1;
+    while (e < n && sizes[e] >= 0 && starts[e] == hi) {
+      hi += sizes[e++];
+    }
+    final List<Object?> values;
+    if (type is MapType) {
+      final keys = child.children[0].slice(child.offset + lo, hi - lo);
+      final items = child.children[1].slice(child.offset + lo, hi - lo);
+      final keyList = keys.toDartList();
+      final itemList = items.toDartList();
+      values = [for (var j = 0; j < hi - lo; j++) (keyList[j], itemList[j])];
+    } else {
+      values = child.slice(lo, hi - lo).toDartList();
+    }
+    for (; k < e; k++) {
+      final s = starts[k] - lo;
+      final range = values.getRange(s, s + sizes[k]);
+      out[k] = type is MapType
+          ? List<(Object?, Object?)>.unmodifiable(range)
+          : List<Object?>.unmodifiable(range);
+    }
+  }
+  return out;
+}
 
 /// `toDartList` for types whose values need no [Scalar], else null.
 List<Object?>? _directDartList(Array array) {
@@ -579,6 +915,19 @@ List<Object?>? _directDartList(Array array) {
       read = (i) => _doubleAt(data, i, width);
     case Utf8Type():
       read = (i) => _stringAt(array, i);
+    case StructType(:final fields):
+      final columns = [
+        for (final child in array.children)
+          child.slice(array.offset, array.length).toDartList(),
+      ];
+      read = (i) {
+        final k = i - array.offset;
+        return Map<String, Object?>.unmodifiable({
+          for (var f = 0; f < fields.length; f++) fields[f].name: columns[f][k],
+        });
+      };
+    case ListType() || FixedSizeListType() || MapType():
+      return _nestedDartList(array);
     default:
       return null;
   }

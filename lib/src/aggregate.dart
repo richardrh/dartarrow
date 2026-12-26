@@ -640,16 +640,19 @@ final class TableGroupBy {
     if (!_isDistinguishable(key.type, grouped: true)) {
       throw ArrowNotImplementedError('Keys of type ${key.type}');
     }
-    final keyAt = _hashKeys(key);
+    final byteIds = _byteValueIds(key)?.$1;
+    final keyAt = byteIds == null ? _hashKeys(key) : null;
     final ids = <Object, int>{};
     final previous = firstRows.length;
     // Refine the groups of the keys so far by this key's value ids.
     final refined = <int, int>{};
     firstRows = <int>[];
     for (var i = 0; i < rows; i++) {
-      final id = ids[keyAt(i)] ??= ids.length;
-      final pair = k == 0 ? id : id * previous + groups[i];
-      final group = refined[pair] ??= refined.length;
+      final id = byteIds?[i] ?? (ids[keyAt!(i)] ??= ids.length);
+      // The first key's ids already count from 0 by first occurrence.
+      final group = k == 0
+          ? id
+          : refined[id * previous + groups[i]] ??= refined.length;
       if (group == firstRows.length) firstRows.add(i);
       groups[i] = group;
     }
