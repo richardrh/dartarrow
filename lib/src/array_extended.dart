@@ -139,7 +139,7 @@ _Value _decodeExtended(Array array, DataType t, int i) {
         ),
       );
     case Utf8Type():
-      return _StringValue(utf8.decode(_viewBytes(array, i)));
+      return _StringValue(_utf8Text(_viewBytes(array, i)));
     case BinaryType():
       return _BinaryValue(_viewBytes(array, i));
     case ListType():

@@ -265,7 +265,13 @@ final class Table {
   /// true, as PyArrow `Table.filter`. [nullSelectionBehavior] `'drop'` skips
   /// null mask slots, `'emit_null'` emits a null row. The result is chunked
   /// at every boundary of the columns and mask; empty chunks are dropped.
+  ///
+  /// [mask] may also be an [Expression] over the columns.
   Table filter(Object mask, {String nullSelectionBehavior = 'drop'}) {
+    if (mask is Expression) {
+      mask = _evaluateFilter(mask, schema, columns, numRows);
+      nullSelectionBehavior = 'drop';
+    }
     final emit = _emitNulls(nullSelectionBehavior);
     final bits = _tabularMask(mask, numRows);
     return _selectSegments(
@@ -340,6 +346,54 @@ final class Table {
       _ => throw ArgumentError.value(keys, 'keys', 'Expected column names'),
     }),
   );
+
+  /// Joins [rightTable] on equal [keys] (a name or names; [rightKeys] names
+  /// the right ones if they differ), as PyArrow's `Table.join`. [joinType] is
+  /// `left semi`, `right semi`, `left anti`, `right anti`, `inner`,
+  /// `left outer`, `right outer` or `full outer`. Null keys never match.
+  /// With [coalesceKeys] the keys appear once; a column whose name is also
+  /// output by the other side gets [leftSuffix] or [rightSuffix].
+  ///
+  /// Rows match only if [filterExpression] holds too; it refers to columns
+  /// of either table that the other does not have.
+  ///
+  /// Rows come in left row order, each with its matches in right row order,
+  /// then unmatched right rows; PyArrow's order is unspecified. Payload
+  /// columns may be of any type (PyArrow refuses nested ones).
+  Table join(
+    Table rightTable,
+    Object keys, {
+    Object? rightKeys,
+    String joinType = 'left outer',
+    String? leftSuffix,
+    String? rightSuffix,
+    bool coalesceKeys = true,
+    Expression? filterExpression,
+  }) => _hashJoin(
+    this,
+    rightTable,
+    keys,
+    rightKeys,
+    joinType,
+    leftSuffix,
+    rightSuffix,
+    coalesceKeys,
+    filterExpression,
+  );
+
+  /// For each row, the right row with equal [by] keys (a name or names) whose
+  /// [on] key is nearest, as PyArrow's `Table.join_asof`: a positive
+  /// [tolerance] looks ahead up to that far, otherwise behind. Both tables
+  /// must be sorted by [on]. Gives every left column, then the right columns
+  /// other than [rightOn] and [rightBy].
+  Table joinAsof(
+    Table rightTable,
+    String on,
+    Object by,
+    int tolerance, {
+    String? rightOn,
+    Object? rightBy,
+  }) => _asofJoin(this, rightTable, on, by, tolerance, rightOn, rightBy);
 
   Table cast(Schema targetSchema, {bool safe = true}) {
     _checkCastNames(schema, targetSchema, 'table');

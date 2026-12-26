@@ -222,6 +222,14 @@ final class RecordBatch {
   /// Rows where boolean [mask] (Array, ChunkedArray or `Iterable<bool?>`)
   /// is true, as PyArrow `RecordBatch.filter`; see [Table.filter].
   RecordBatch filter(Object mask, {String nullSelectionBehavior = 'drop'}) {
+    if (mask is Expression) {
+      return filter(
+        _evaluateFilter(mask, schema, [
+          for (final column in columns)
+            ChunkedArray._(List.unmodifiable([column]), column.type),
+        ], numRows),
+      );
+    }
     final emit = _emitNulls(nullSelectionBehavior);
     final bits = _tabularMask(mask, numRows);
     return _selectRows(_filterPositions(bits, 0, numRows, emit));
